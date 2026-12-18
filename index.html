@@ -21,11 +21,36 @@
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
+  <meta property="og:image:alt" content="Devansh Rahatal, Data Analyst and Power BI Developer" />
+
+  <!-- Tells search engines who this site is about -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    "name": "Devansh Rahatal",
+    "url": "https://devanshrahatal-portfolio.vercel.app/",
+    "image": "https://devanshrahatal-portfolio.vercel.app/assets/personal-images/devansh-hero-img.webp",
+    "jobTitle": "Data Analyst",
+    "email": "mailto:devanshrahatal@gmail.com",
+    "address": { "@type": "PostalAddress", "addressLocality": "Vadodara", "addressRegion": "Gujarat", "addressCountry": "IN" },
+    "alumniOf": { "@type": "CollegeOrUniversity", "name": "ITM SLS Baroda University" },
+    "knowsAbout": ["Data Analytics", "SQL", "Power BI", "DAX", "Python", "Machine Learning", "Data Warehousing", "SAP S/4HANA", "Master Data Management", "Data Governance"],
+    "sameAs": [
+      "https://github.com/devanshrahatal",
+      "https://www.linkedin.com/in/devansh-rahatal-547016285/",
+      "https://www.instagram.com/devansh.rahatal/"
+    ]
+  }
+  </script>
 
   <!-- Google Font -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <!-- Loaded without blocking the first paint; text shows in a fallback font for a moment -->
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Montserrat:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Montserrat:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Montserrat:wght@400;500;600;700;800&display=swap"></noscript>
 
   <!-- Main CSS (keep your existing style.css) -->
   <link rel="stylesheet" href="style.css" />
@@ -106,7 +131,7 @@
       <h2 class="hero-subtitle">Roles : <span id="typewriter"> </span></h2>
       <a href="./assets/Devansh_Resume.pdf" download="Devansh_Resume.pdf" class="hero-download-btn" id="heroDownloadBtn">Download CV</a>
       <p class="hero-desc">
-        Results-driven Data Analyst with hands-on experience across 10+ projects spanning data analytics, business intelligence, and machine learning. Skilled in Python, SQL, and Power BI, with additional experience in Docker and FastAPI for end-to-end deployment.
+        Results-driven Data Analyst with hands-on experience across 10+ projects in data analytics, business intelligence and machine learning, plus enterprise data management on SAP S/4HANA and full-stack development. Skilled in Python, SQL and Power BI.
       </p>
       <div class="hero-actions">
         <a href="#projects" class="btn primary-btn">View Projects</a>
@@ -158,11 +183,11 @@
 
         <p class="about-text scrub-text">
           I'm <strong>Devansh Rahatal</strong>, a Results-Driven Data Analyst, Business Analyst, and Power BI Developer based in Vadodara, Gujarat.
-          I specialize in transforming complex raw datasets into actionable business intelligence, architecting <span class="keyword-tooltip" data-tooltip="Star-Schema Warehousing — 6 to 7-table dimensional schemas">star-schema data warehouses</span>, performing exploratory data analysis (EDA), and designing <span class="keyword-tooltip" data-tooltip="Executive Reporting — Interactive Power BI dashboards with DAX">interactive Power BI dashboards</span> that empower strategic decision-making across domains like healthcare, logistics, and operations.
+          I specialize in transforming complex raw datasets into actionable business intelligence, architecting <span class="keyword-tooltip" data-tooltip="Star-Schema Warehousing — 6 to 7-table dimensional schemas">star-schema data warehouses</span>, performing exploratory data analysis (EDA), and designing <span class="keyword-tooltip" data-tooltip="Executive Reporting — Interactive Power BI dashboards with DAX">interactive Power BI dashboards</span> that empower strategic decision-making across healthcare, driver safety, logistics and information security.
         </p>
 
         <p class="about-text scrub-text">
-          I hold a B.Tech in A.I. & Data Science (CPI: 9.15) from ITM SLS Baroda University, with professional experience as a Data Analyst Trainee at LinuxWorld Informatics and Lecturer Intern in System Programming.
+          I hold a B.Tech in A.I. & Data Science (CGPA: 9.13) from ITM SLS Baroda University. I'm currently a Data Management & Software Development Intern at Naabhik Solutions, working on SAP S/4HANA master data and migration, after roles as a Data Analyst Trainee at LinuxWorld Informatics and a University Lecturer in System Programming.
         </p>
 
         <div class="about-highlights">
@@ -261,7 +286,7 @@
       </div>
       <div class="dashboard-stats">
         <div class="stat-item"><span class="stat-value" data-target="10" data-suffix="+">10+</span><span class="stat-label">Projects</span></div>
-        <div class="stat-item"><span class="stat-value" data-target="9.15" data-decimals="2">9.15</span><span class="stat-label">B.Tech CPI</span></div>
+        <div class="stat-item"><span class="stat-value" data-target="9.13" data-decimals="2">9.13</span><span class="stat-label">B.Tech CGPA</span></div>
         <div class="stat-item"><span class="stat-value" data-target="100" data-suffix="K+">100K+</span><span class="stat-label">Records Analyzed</span></div>
       </div>
     </div>
@@ -275,16 +300,16 @@
       <div class="service-card edu-card">
         <h3 class="edu-degree">B.Tech. (A.I. & Data Science)</h3>
         <p class="edu-school">ITM SLS Baroda University</p>
-        <p class="edu-meta">Current CPI: 9.15 | 2023 – 2027 | Gujarat, India</p>
+        <p class="edu-meta">CGPA: 9.13 / 10 | 2023 – 2027 | Gujarat, India</p>
       </div>
       <div class="service-card edu-card">
         <h3 class="edu-degree">12th Grade</h3>
-        <p class="edu-school">Kendriya Vidyalaya No. 2, Army, Baroda</p>
+        <p class="edu-school">PM Shri Kendriya Vidyalaya No. 2, Army, Baroda</p>
         <p class="edu-meta">Percentage: 72% | 2023 | Gujarat, India</p>
       </div>
       <div class="service-card edu-card">
         <h3 class="edu-degree">10th Grade</h3>
-        <p class="edu-school">Kendriya Vidyalaya No. 2, Army, Baroda</p>
+        <p class="edu-school">PM Shri Kendriya Vidyalaya No. 2, Army, Baroda</p>
         <p class="edu-meta">Percentage: 84% | 2021 | Gujarat, India</p>
       </div>
     </div>
@@ -337,72 +362,40 @@
   <!-- PROJECTS -->
   <section id="projects" class="projects-section">
     <h2 class="section-title center">Featured <span class="accent">Projects</span></h2>
-    <p class="projects-subtitle">Showcasing end-to-end data analytics, machine learning, and BI solutions.</p>
+    <p class="projects-subtitle">Showcasing end-to-end data analytics, machine learning, BI and full-stack solutions.</p>
 
     <div class="projects-grid">
-      <!-- Project 1: ReadmitIQ -->
+      <!-- Project 1: ISMS Manager (internal tool, no public repo) -->
       <div class="project-card">
         <div class="project-image">
-          <img src="./assets/projects-images/readmitIQ.webp" alt="ReadmitIQ Patient Readmission Risk Analyzer" width="1600" height="899" loading="lazy" decoding="async" />
+          <img src="./assets/projects-images/isms-manager.webp" alt="ISMS Manager, an ISO/IEC 27001 compliance portal" width="1600" height="899" loading="lazy" decoding="async" />
           <span class="project-scan" aria-hidden="true"></span>
           <div class="project-stats" aria-hidden="true">
-            <span><b data-count="100" data-suffix="K+">100K+</b> records</span>
-            <span><b data-count="0.65" data-decimals="2">0.65</b> ROC-AUC</span>
-            <span><b data-count="100" data-prefix="&lt;" data-suffix="ms">&lt;100ms</b> API response</span>
+            <span><b data-count="93">93</b> controls</span>
+            <span><b data-count="37">37</b> API endpoints</span>
+            <span><b data-count="6">6</b> roles</span>
           </div>
         </div>
         <div class="project-content">
-          <h3>ReadmitIQ — Patient Readmission Risk Analyzer</h3>
+          <h3>ISMS Manager — Information Security &amp; Compliance Portal</h3>
           <p>
-            <strong>Problem:</strong> 30-day hospital readmissions cost healthcare systems over $26B annually while increasing patient mortality. Identifying high-risk patients from unorganized EHR datasets is complex and prone to human error.
+            <strong>Problem:</strong> Keeping ISO/IEC 27001 security policies, evidence and approvals in scattered files makes audits slow and leaves no reliable record of who changed what.
           </p>
-          <p class="project-subhead"><strong>Solution & Architecture:</strong></p>
+          <p class="project-subhead"><strong>Solution &amp; Architecture:</strong></p>
             <ul>
-              <li>Architected a 6-table MySQL star schema data warehouse (dim_patient, dim_diagnosis, dim_medication, dim_hospital, fact_admissions, fact_shap_scores) ETL pipeline processing 100,000+ patient EHR records.</li>
-              <li>Trained an XGBoost classification model with SMOTE class balancing across 11 clinical features in 5-fold cross-validation, achieving 0.65 ROC-AUC and 43.4% recall.</li>
-              <li>Calculated 100% dynamic patient-level SHAP risk explanations and containerized a sub-100ms FastAPI REST API using Docker & Docker Compose.</li>
-              <li>Designed a 4-page Power BI dashboard (Executive Overview, Clinical Risk, Patient Explorer, Model Performance).</li>
+              <li>Developed a full-stack ISO/IEC 27001:2022 compliance portal managing 93 Annex A controls across 2 legal entities.</li>
+              <li>Engineered 37 REST API endpoints, 6-role access control and 4-Eyes approval workflows for secure document governance.</li>
+              <li>Designed 16 normalized database tables with automated document hygiene scanning, revision tracking, immutable audit logging and 1-click auditor exports.</li>
             </ul>
 
-          <div class="project-tags"><span>MySQL</span><span>Python</span><span>XGBoost</span><span>SMOTE</span><span>SHAP</span><span>FastAPI</span><span>Docker</span><span>Power BI</span><span>Pytest</span></div>
+          <div class="project-tags"><span>React</span><span>TypeScript</span><span>Node.js</span><span>Express</span><span>Supabase</span><span>PostgreSQL</span></div>
           <div class="project-links">
-            <a href="https://github.com/devanshrahatal/patient-readmission-risk" target="_blank" rel="noopener" class="btn-sm">GitHub</a>
+            <button type="button" class="btn-sm btn-case" data-case="isms">Case study</button>
           </div>
         </div>
       </div>
 
-      <!-- Project 2: DriveGuard -->
-      <div class="project-card">
-        <div class="project-image">
-          <img src="./assets/projects-images/driveguard.webp" alt="DriveGuard Driver State Monitoring System" width="1600" height="899" loading="lazy" decoding="async" />
-          <span class="project-scan" aria-hidden="true"></span>
-          <div class="project-stats" aria-hidden="true">
-            <span><b data-count="30">30</b> FPS vision</span>
-            <span><b data-count="15" data-suffix="s">15s</b> SOS alert</span>
-            <span><b data-count="10">10</b> metrics logged</span>
-          </div>
-        </div>
-        <div class="project-content">
-          <h3>DriveGuard — Driver State Monitoring & Safety Analytics</h3>
-          <p>
-            <strong>Problem:</strong> Commercial driver drowsiness and distraction account for over 20% of serious highway accidents, yet fleets lack real-time computer vision alerts and automated post-drive forensic auditing.
-          </p>
-          <p class="project-subhead"><strong>Solution & Architecture:</strong></p>
-            <ul>
-              <li>Engineered a 30 FPS real-time vision pipeline using OpenCV and MediaPipe 3D Face Mesh tracking Eye Aspect Ratio (EAR &lt; 0.23) and Mouth Aspect Ratio (MAR &gt; 0.6).</li>
-              <li>Implemented a 0–100% fatigue scoring engine incorporating blink frequency, yawning, and 3D head pose vectoring (Yaw/Pitch/Roll).</li>
-              <li>Built an escalating safety system triggering local audio sirens, voice break timers, and automated SMTP emergency SOS emails within 15s of unresponsiveness with 5-second .mp4 evidence capture.</li>
-              <li>Developed a post-drive forensic engine (session_analysis.py) processing continuous 10-metric CSV telemetry logs to generate 3 Matplotlib trend charts, Gemini AI recommendations, and print-ready A–F graded PDF safety reports.</li>
-            </ul>
-
-          <div class="project-tags"><span>Python</span><span>OpenCV</span><span>MediaPipe</span><span>Matplotlib</span><span>FPDF2</span><span>Tkinter</span><span>Gemini AI</span><span>SMTP</span></div>
-          <div class="project-links">
-            <a href="https://github.com/devanshrahatal/driver-state-monitor" target="_blank" rel="noopener" class="btn-sm">GitHub</a>
-          </div>
-        </div>
-      </div>
-
-      <!-- Project 3: Zomato Operations Intelligence -->
+      <!-- Project 2: Zomato Operations Intelligence -->
       <div class="project-card">
         <div class="project-image">
           <img src="./assets/projects-images/zomato.webp" alt="Zomato Operations Intelligence Dashboard" width="1600" height="900" loading="lazy" decoding="async" />
@@ -428,7 +421,72 @@
 
           <div class="project-tags"><span>SQL</span><span>MySQL</span><span>Power BI</span><span>DAX</span><span>Power Query</span><span>Python</span><span>ETL Pipeline</span></div>
           <div class="project-links">
-            <a href="https://github.com/devanshrahatal/Zomato-Operations-Intelligence" target="_blank" rel="noopener" class="btn-sm">GitHub</a>
+            <button type="button" class="btn-sm btn-case" data-case="zomato">Case study</button>
+            <a href="https://github.com/devanshrahatal/Zomato-Operations-Intelligence" target="_blank" rel="noopener" class="btn-sm btn-ghost">GitHub</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Project 3: ReadmitIQ -->
+      <div class="project-card">
+        <div class="project-image">
+          <img src="./assets/projects-images/readmitIQ.webp" alt="ReadmitIQ Patient Readmission Risk Analyzer" width="1600" height="899" loading="lazy" decoding="async" />
+          <span class="project-scan" aria-hidden="true"></span>
+          <div class="project-stats" aria-hidden="true">
+            <span><b data-count="100" data-suffix="K+">100K+</b> records</span>
+            <span><b data-count="0.65" data-decimals="2">0.65</b> ROC-AUC</span>
+            <span><b data-count="100" data-prefix="&lt;" data-suffix="ms">&lt;100ms</b> API response</span>
+          </div>
+        </div>
+        <div class="project-content">
+          <h3>ReadmitIQ — Patient Readmission Risk Analyzer</h3>
+          <p>
+            <strong>Problem:</strong> 30-day hospital readmissions cost healthcare systems over $26B annually while increasing patient mortality. Identifying high-risk patients from unorganized EHR datasets is complex and prone to human error.
+          </p>
+          <p class="project-subhead"><strong>Solution & Architecture:</strong></p>
+            <ul>
+              <li>Architected a 6-table MySQL star schema data warehouse (dim_patient, dim_diagnosis, dim_medication, dim_hospital, fact_admissions, fact_shap_scores) ETL pipeline processing 100,000+ patient EHR records.</li>
+              <li>Trained an XGBoost classification model with SMOTE class balancing across 11 clinical features in 5-fold cross-validation, achieving 0.65 ROC-AUC and 43.4% recall.</li>
+              <li>Calculated 100% dynamic patient-level SHAP risk explanations and containerized a sub-100ms FastAPI REST API using Docker & Docker Compose.</li>
+              <li>Designed a 4-page Power BI dashboard (Executive Overview, Clinical Risk, Patient Explorer, Model Performance).</li>
+            </ul>
+
+          <div class="project-tags"><span>MySQL</span><span>Python</span><span>XGBoost</span><span>SMOTE</span><span>SHAP</span><span>FastAPI</span><span>Docker</span><span>Power BI</span><span>Pytest</span></div>
+          <div class="project-links">
+            <button type="button" class="btn-sm btn-case" data-case="readmitiq">Case study</button>
+            <a href="https://github.com/devanshrahatal/patient-readmission-risk" target="_blank" rel="noopener" class="btn-sm btn-ghost">GitHub</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Project 4: DriveGuard -->
+      <div class="project-card">
+        <div class="project-image">
+          <img src="./assets/projects-images/driveguard.webp" alt="DriveGuard Driver State Monitoring System" width="1600" height="899" loading="lazy" decoding="async" />
+          <span class="project-scan" aria-hidden="true"></span>
+          <div class="project-stats" aria-hidden="true">
+            <span><b data-count="30">30</b> FPS vision</span>
+            <span><b data-count="15" data-suffix="s">15s</b> SOS alert</span>
+            <span><b data-count="10">10</b> metrics logged</span>
+          </div>
+        </div>
+        <div class="project-content">
+          <h3>DriveGuard — Driver State Monitoring & Safety Analytics</h3>
+          <p>
+            <strong>Problem:</strong> Commercial driver drowsiness and distraction account for over 20% of serious highway accidents, yet fleets lack real-time computer vision alerts and automated post-drive forensic auditing.
+          </p>
+          <p class="project-subhead"><strong>Solution & Architecture:</strong></p>
+            <ul>
+              <li>Engineered a 30 FPS real-time vision pipeline using OpenCV and MediaPipe 3D Face Mesh tracking Eye Aspect Ratio (EAR &lt; 0.23) and Mouth Aspect Ratio (MAR &gt; 0.6).</li>
+              <li>Implemented a 0–100% fatigue scoring engine incorporating blink frequency, yawning, and 3D head pose vectoring (Yaw/Pitch/Roll).</li>
+              <li>Built an escalating safety system triggering local audio sirens, voice break timers, and automated SMTP emergency SOS emails within 15s of unresponsiveness with 5-second .mp4 evidence capture.</li>
+              <li>Developed a post-drive forensic engine (session_analysis.py) processing continuous 10-metric CSV telemetry logs to generate 3 Matplotlib trend charts, Gemini AI recommendations, and print-ready A–F graded PDF safety reports.</li>
+            </ul>
+
+          <div class="project-tags"><span>Python</span><span>OpenCV</span><span>MediaPipe</span><span>Matplotlib</span><span>FPDF2</span><span>Tkinter</span><span>Gemini AI</span><span>SMTP</span></div>
+          <div class="project-links">
+            <button type="button" class="btn-sm btn-case" data-case="driveguard">Case study</button>
+            <a href="https://github.com/devanshrahatal/driver-state-monitor" target="_blank" rel="noopener" class="btn-sm btn-ghost">GitHub</a>
           </div>
         </div>
       </div>
@@ -456,6 +514,10 @@
         <span>FastAPI</span>
         <span>Docker</span>
         <span>Git</span>
+        <span>SAP S/4HANA</span>
+        <span>React</span>
+        <span>TypeScript</span>
+        <span>Supabase</span>
         <!-- Duplicate content for seamless loop -->
         <span aria-hidden="true">SQL</span>
         <span aria-hidden="true">Power BI</span>
@@ -470,6 +532,10 @@
         <span aria-hidden="true">FastAPI</span>
         <span aria-hidden="true">Docker</span>
         <span aria-hidden="true">Git</span>
+        <span aria-hidden="true">SAP S/4HANA</span>
+        <span aria-hidden="true">React</span>
+        <span aria-hidden="true">TypeScript</span>
+        <span aria-hidden="true">Supabase</span>
       </div>
     </div>
 
@@ -488,6 +554,8 @@
         <div class="skill-card"><span class="skill-name">EDA & STATISTICS</span></div>
         <div class="skill-card"><span class="skill-name">CTEs & WINDOW FUNCTIONS</span></div>
         <div class="skill-card"><span class="skill-name">QUERY OPTIMIZATION</span></div>
+        <div class="skill-card"><span class="skill-name">DATA GOVERNANCE & MDM</span></div>
+        <div class="skill-card"><span class="skill-name">ETL & DATA MIGRATION</span></div>
       </div>
     </div>
 
@@ -540,6 +608,10 @@
         <div class="skill-card"><span class="skill-name">DOCKER</span></div>
         <div class="skill-card"><span class="skill-name">GIT & GITHUB</span></div>
         <div class="skill-card"><span class="skill-name">AUTOMATED PIPELINES</span></div>
+        <div class="skill-card"><span class="skill-name">SAP S/4HANA</span></div>
+        <div class="skill-card"><span class="skill-name">REACT & TYPESCRIPT</span></div>
+        <div class="skill-card"><span class="skill-name">NODE.JS & EXPRESS</span></div>
+        <div class="skill-card"><span class="skill-name">SUPABASE & POSTGRESQL</span></div>
       </div>
     </div>
   </section>
@@ -557,6 +629,22 @@
         <span class="exp-dot"></span>
         <div class="exp-card left">
           <div class="exp-image">
+            <img src="./assets/exp-images/naabhik-intern.webp" alt="Data Management and Software Development at Naabhik Solutions" loading="lazy" decoding="async" width="900" height="600" />
+          </div>
+          <h3>Data Management &amp; Software Development Intern</h3>
+          <p class="exp-duration">Naabhik Solutions LLP — Vadodara, Gujarat (Oct 2026 – Present)</p>
+          <ul>
+            <li>Trained on SAP S/4HANA in Master Data Management, Data Governance and ERP data migration.</li>
+            <li>Used Python and SQL for data retrieval and extraction across migration workflows: DOMD analysis, source-to-target field and value mapping, ETL, data cleansing, and pre- and post-migration validation.</li>
+            <li>Developed an in-house Information Security Management System (ISMS) Document Manager that centralises security policies, documentation and compliance workflows, supporting the company's ISO certification.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="exp-item">
+        <span class="exp-dot"></span>
+        <div class="exp-card right">
+          <div class="exp-image">
             <img src="./assets/exp-images/DA-trainee.webp" alt="LinuxWorld Informatics" loading="lazy" decoding="async" />
           </div>
           <h3>Data Analyst Trainee</h3>
@@ -571,11 +659,11 @@
       <div class="year-header" data-year="2025">2025</div>
       <div class="exp-item">
         <span class="exp-dot"></span>
-        <div class="exp-card right">
+        <div class="exp-card left">
           <div class="exp-image">
             <img src="./assets/exp-images/lec-intern.webp" alt="ITM SLS Baroda University" loading="lazy" decoding="async" />
           </div>
-          <h3>Lecturer Intern (System Programming)</h3>
+          <h3>University Lecturer (System Programming)</h3>
           <p class="exp-duration">ITM SLS Baroda University — Vadodara, Gujarat (Jun 2025 – Nov 2025)</p>
           <ul>
             <li>Conducted 40+ System Programming lab sessions, mentoring 100+ diploma students through hands-on technical instruction.</li>
@@ -587,7 +675,7 @@
       <div class="year-header" data-year="2024">2024</div>
       <div class="exp-item">
         <span class="exp-dot"></span>
-        <div class="exp-card left">
+        <div class="exp-card right">
           <div class="exp-image">
             <img src="./assets/exp-images/web-co.webp" alt="GDG on Campus ITMBU" loading="lazy" decoding="async" />
           </div>
@@ -613,10 +701,10 @@
         <!-- Set 1 -->
         <a href="./assets/certificate-images/linuxworld-certificate.webp" target="_blank" rel="noopener" class="certificate-card">
           <div class="cert-image">
-            <img src="./assets/certificate-images/linuxworld-certificate.webp" alt="Data Analytics & BI Training Certificate" loading="lazy" decoding="async" />
+            <img src="./assets/certificate-images/linuxworld-certificate.webp" alt="Data Analytics & BI Training Certificate" loading="lazy" decoding="async" width="1000" height="1429" />
           </div>
           <div class="cert-info">
-            <h3>Data Analytics & BI Training</h3>
+            <h3>Industrial Training in Data Analytics & Business Intelligence</h3>
             <p>LinuxWorld Informatics Pvt. Ltd.</p>
             <span class="cert-date">2026 (Click to View)</span>
           </div>
@@ -624,7 +712,7 @@
 
         <a href="./assets/certificate-images/linuxworld-project-certificate.webp" target="_blank" rel="noopener" class="certificate-card">
           <div class="cert-image">
-            <img src="./assets/certificate-images/linuxworld-project-certificate.webp" alt="Analytics Project Certification" loading="lazy" decoding="async" />
+            <img src="./assets/certificate-images/linuxworld-project-certificate.webp" alt="Analytics Project Certification" loading="lazy" decoding="async" width="1000" height="1453" />
           </div>
           <div class="cert-info">
             <h3>Analytics Project Certification</h3>
@@ -635,10 +723,10 @@
 
         <a href="./assets/certificate-images/edunet-foundation-course.webp" target="_blank" rel="noopener" class="certificate-card">
           <div class="cert-image">
-            <img src="./assets/certificate-images/edunet-foundation-course.webp" alt="Edunet Foundation Course Certificate" loading="lazy" decoding="async" />
+            <img src="./assets/certificate-images/edunet-foundation-course.webp" alt="Edunet Foundation Course Certificate" loading="lazy" decoding="async" width="1000" height="1399" />
           </div>
           <div class="cert-info">
-            <h3>Python, Data Analysis & AI</h3>
+            <h3>Foundation Course in Python, Data Analysis & Artificial Intelligence</h3>
             <p>Edunet Foundation | SAP Code Unnati</p>
             <span class="cert-date">2025 (Click to View)</span>
           </div>
@@ -646,10 +734,10 @@
 
         <a href="./assets/certificate-images/edunet-advance-course.webp" target="_blank" rel="noopener" class="certificate-card">
           <div class="cert-image">
-            <img src="./assets/certificate-images/edunet-advance-course.webp" alt="Edunet Advanced Course Certificate" loading="lazy" decoding="async" />
+            <img src="./assets/certificate-images/edunet-advance-course.webp" alt="Edunet Advanced Course Certificate" loading="lazy" decoding="async" width="1000" height="1411" />
           </div>
           <div class="cert-info">
-            <h3>Machine Learning & SAP Analytics</h3>
+            <h3>Advanced Course in Machine Learning, Deep Learning & SAP Analytics</h3>
             <p>Edunet Foundation | SAP Code Unnati</p>
             <span class="cert-date">2026 (Click to View)</span>
           </div>
@@ -658,10 +746,10 @@
         <!-- Set 2 (Duplicate for Loop) -->
         <a href="./assets/certificate-images/linuxworld-certificate.webp" target="_blank" rel="noopener" class="certificate-card" aria-hidden="true" tabindex="-1">
           <div class="cert-image">
-            <img src="./assets/certificate-images/linuxworld-certificate.webp" alt="Data Analytics & BI Training Certificate" loading="lazy" decoding="async" />
+            <img src="./assets/certificate-images/linuxworld-certificate.webp" alt="Data Analytics & BI Training Certificate" loading="lazy" decoding="async" width="1000" height="1429" />
           </div>
           <div class="cert-info">
-            <h3>Data Analytics & BI Training</h3>
+            <h3>Industrial Training in Data Analytics & Business Intelligence</h3>
             <p>LinuxWorld Informatics Pvt. Ltd.</p>
             <span class="cert-date">2026 (Click to View)</span>
           </div>
@@ -669,7 +757,7 @@
 
         <a href="./assets/certificate-images/linuxworld-project-certificate.webp" target="_blank" rel="noopener" class="certificate-card" aria-hidden="true" tabindex="-1">
           <div class="cert-image">
-            <img src="./assets/certificate-images/linuxworld-project-certificate.webp" alt="Analytics Project Certification" loading="lazy" decoding="async" />
+            <img src="./assets/certificate-images/linuxworld-project-certificate.webp" alt="Analytics Project Certification" loading="lazy" decoding="async" width="1000" height="1453" />
           </div>
           <div class="cert-info">
             <h3>Analytics Project Certification</h3>
@@ -680,10 +768,10 @@
 
         <a href="./assets/certificate-images/edunet-foundation-course.webp" target="_blank" rel="noopener" class="certificate-card" aria-hidden="true" tabindex="-1">
           <div class="cert-image">
-            <img src="./assets/certificate-images/edunet-foundation-course.webp" alt="Edunet Foundation Course Certificate" loading="lazy" decoding="async" />
+            <img src="./assets/certificate-images/edunet-foundation-course.webp" alt="Edunet Foundation Course Certificate" loading="lazy" decoding="async" width="1000" height="1399" />
           </div>
           <div class="cert-info">
-            <h3>Python, Data Analysis & AI</h3>
+            <h3>Foundation Course in Python, Data Analysis & Artificial Intelligence</h3>
             <p>Edunet Foundation | SAP Code Unnati</p>
             <span class="cert-date">2025 (Click to View)</span>
           </div>
@@ -691,10 +779,10 @@
 
         <a href="./assets/certificate-images/edunet-advance-course.webp" target="_blank" rel="noopener" class="certificate-card" aria-hidden="true" tabindex="-1">
           <div class="cert-image">
-            <img src="./assets/certificate-images/edunet-advance-course.webp" alt="Edunet Advanced Course Certificate" loading="lazy" decoding="async" />
+            <img src="./assets/certificate-images/edunet-advance-course.webp" alt="Edunet Advanced Course Certificate" loading="lazy" decoding="async" width="1000" height="1411" />
           </div>
           <div class="cert-info">
-            <h3>Machine Learning & SAP Analytics</h3>
+            <h3>Advanced Course in Machine Learning, Deep Learning & SAP Analytics</h3>
             <p>Edunet Foundation | SAP Code Unnati</p>
             <span class="cert-date">2026 (Click to View)</span>
           </div>
@@ -814,9 +902,18 @@
   <div class="custom-cursor-ring"></div>
 
   <!-- Lightbox Modal -->
+  <!-- Project case study panel (filled in by script.js) -->
+  <div id="case-study" class="case-study" role="dialog" aria-modal="true" aria-labelledby="case-title" data-lenis-prevent hidden>
+    <div class="case-backdrop" data-close></div>
+    <article class="case-panel">
+      <button type="button" class="case-close" data-close aria-label="Close case study">&times;</button>
+      <div class="case-body" id="case-body"></div>
+    </article>
+  </div>
+
   <div id="lightbox" class="lightbox" data-lenis-prevent>
     <button class="lightbox-close" aria-label="Close image">&times;</button>
-    <img id="lightbox-img" src="" alt="Full Project View">
+    <img id="lightbox-img" alt="Full project view">
   </div>
 
   <!-- Resume Preview Popup -->
@@ -826,7 +923,7 @@
         <span class="resume-preview-title">Resume Preview</span>
       </div>
       <div class="resume-preview-body">
-        <iframe src="./assets/Devansh_Resume.pdf#toolbar=0&navpanes=0" class="resume-preview-iframe" title="Resume Preview"></iframe>
+        <iframe data-src="./assets/Devansh_Resume.pdf#toolbar=0&navpanes=0" class="resume-preview-iframe" title="Resume Preview"></iframe>
       </div>
       <div class="resume-preview-actions">
         <button class="resume-btn resume-btn-close" id="resumeCloseBtn">
@@ -889,15 +986,15 @@
         <div class="ai-welcome-cards" id="ai-welcome-cards">
           <button type="button" class="ai-welcome-card" data-query="Show Projects">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
-            <span><b>Top projects</b><small>3 analytics builds</small></span>
+            <span><b>Top projects</b><small>4 flagship builds</small></span>
           </button>
           <button type="button" class="ai-welcome-card" data-query="What are his core skills?">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>
             <span><b>Skills</b><small>SQL, Power BI, Python</small></span>
           </button>
-          <button type="button" class="ai-welcome-card" data-query="Education & CPI">
+          <button type="button" class="ai-welcome-card" data-query="Education & CGPA">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5"/></svg>
-            <span><b>9.15 CPI</b><small>B.Tech AI &amp; DS</small></span>
+            <span><b>9.13 CGPA</b><small>B.Tech AI &amp; DS</small></span>
           </button>
           <button type="button" class="ai-welcome-card" data-query="Download Resume">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M12 12v6M9 15l3 3 3-3"/></svg>
@@ -912,7 +1009,7 @@
           <button class="ai-chip" data-query="Show Projects">Projects</button>
           <button class="ai-chip" data-query="What are his core skills?">Skills</button>
           <button class="ai-chip" data-query="Work Experience">Experience</button>
-          <button class="ai-chip" data-query="Education & CPI">Education</button>
+          <button class="ai-chip" data-query="Education & CGPA">Education</button>
           <button class="ai-chip" data-query="Show Certifications">Certifications</button>
           <button class="ai-chip" data-query="Download Resume">Resume</button>
           <button class="ai-chip" data-query="Contact Details">Contact</button>
@@ -921,7 +1018,7 @@
 
       <!-- Input Area -->
       <form id="ai-chat-form" class="ai-chat-input-area">
-        <input type="text" id="ai-chat-input" placeholder="Ask about projects, skills, CPI…" autocomplete="off" maxlength="200" aria-label="Ask HeroBot a question" required />
+        <input type="text" id="ai-chat-input" placeholder="Ask about projects, skills, experience…" autocomplete="off" maxlength="200" aria-label="Ask HeroBot a question" required />
         <button type="submit" class="ai-chat-send-btn" aria-label="Send message">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
             <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
@@ -936,6 +1033,9 @@
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/lenis@1.3.31/dist/lenis.min.js"></script>
   <script defer src="script.js"></script>
+  <!-- Vercel Web Analytics: privacy-friendly page-view stats (enable it in the Vercel dashboard) -->
+  <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+  <script defer src="/_vercel/insights/script.js"></script>
 
 </body>
 </html>

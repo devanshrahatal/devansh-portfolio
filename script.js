@@ -668,6 +668,7 @@ if (canvas) {
   const particleCountFor = (w) => (w <= 480 ? 22 : w <= 768 ? 32 : w <= 1280 ? 48 : 60);
   const connectionDistance = 140; // Max distance to draw line
   const mouseDistance = 180; // Max distance for mouse connection
+  const GATHER_R = 230; // how far the cursor pulls dots in
 
   // Resize handling. Phones fire "resize" when the address bar shows or hides
   // while scrolling (height-only change): keep the particles then, just clamp them.
@@ -696,6 +697,8 @@ if (canvas) {
       this.y = Math.random() * height;
       this.vx = (Math.random() - 0.5) * 0.5; // Very slow drift
       this.vy = (Math.random() - 0.5) * 0.5;
+      this.bvx = this.vx; // the drift it relaxes back to after the cursor passes
+      this.bvy = this.vy;
       this.size = Math.random() * 2 + 1; // Small dots
       
       // Theme colors (Red/Maroon/White)
@@ -704,12 +707,26 @@ if (canvas) {
     }
 
     update() {
+      // Near the cursor, dots drift in to gather around it (but not onto it)
+      if (mouse.x != null) {
+        const dx = mouse.x - this.x;
+        const dy = mouse.y - this.y;
+        const d = Math.hypot(dx, dy);
+        if (d < GATHER_R && d > 1) {
+          const f = (d < 70 ? -0.05 : 0.022) * (1 - d / GATHER_R);
+          this.vx += (dx / d) * f;
+          this.vy += (dy / d) * f;
+        }
+      }
+      // Ease back towards the slow drift, so nothing speeds off
+      this.vx = this.vx * 0.96 + this.bvx * 0.04;
+      this.vy = this.vy * 0.96 + this.bvy * 0.04;
       this.x += this.vx;
       this.y += this.vy;
 
       // Bounce off edges
-      if (this.x < 0 || this.x > width) this.vx *= -1;
-      if (this.y < 0 || this.y > height) this.vy *= -1;
+      if (this.x < 0 || this.x > width) { this.vx *= -1; this.bvx *= -1; }
+      if (this.y < 0 || this.y > height) { this.vy *= -1; this.bvy *= -1; }
     }
 
     draw(ctx) {
@@ -797,8 +814,11 @@ if (canvas) {
         const dy = particles[i].y - particles[j].y;
         const distance = Math.hypot(dx, dy);
 
-        // While a pulse passes, lines reach further and glow red
-        const lit = pulse ? pulseAt((particles[i].x + particles[j].x) / 2, (particles[i].y + particles[j].y) / 2) : 0;
+        // While a pulse passes, or near the cursor, lines reach further and glow red
+        const mx = (particles[i].x + particles[j].x) / 2;
+        const my = (particles[i].y + particles[j].y) / 2;
+        const near = move && mouse.x != null ? Math.max(0, 1 - Math.hypot(mx - mouse.x, my - mouse.y) / GATHER_R) * 0.55 : 0;
+        const lit = Math.max(pulse ? pulseAt(mx, my) : 0, near);
         const reach = connectionDistance * (1 + 0.6 * lit);
 
         if (distance < reach) {
@@ -828,11 +848,6 @@ if (canvas) {
           ctx.lineTo(mouse.x, mouse.y);
           ctx.stroke();
           
-          // Slight attraction to mouse (optional, keeps it interactive)
-          if(distance < mouseDistance - 50) {
-             particles[i].x -= dx * 0.01;
-             particles[i].y -= dy * 0.01;
-          }
         }
       }
     }
@@ -900,39 +915,83 @@ const lightboxClose = document.querySelector(".lightbox-close");
 const projectImages = document.querySelectorAll(".project-image img");
 
 if (lightbox && lightboxImg) {
-  // Open Lightbox
-  projectImages.forEach(img => {
-    img.style.cursor = "zoom-in"; // Indicate clickable
+  // The full-size image grows out of the screenshot you clicked (a "FLIP"
+  // animation: measure both boxes, then tween between them) and shrinks
+  // back into it on close.
+  lightbox.classList.add("flip");
+  let source = null;
+  let closing = false;
+
+  const offsetFrom = (rect) => {
+    const to = lightboxImg.getBoundingClientRect();
+    return {
+      x: rect.left + rect.width / 2 - (to.left + to.width / 2),
+      y: rect.top + rect.height / 2 - (to.top + to.height / 2),
+      scale: rect.width / to.width,
+    };
+  };
+
+  const openLightbox = (img) => {
+    source = img;
+    closing = false;
+    gsap.killTweensOf(lightboxImg);
+    gsap.set(lightboxImg, { clearProps: "transform" });
+    lightboxImg.src = img.currentSrc || img.src;
+    lightboxImg.alt = img.alt;
+    lightbox.classList.remove("closing");
+    lightbox.classList.add("active");
+    document.body.style.overflow = "hidden";
+    if (reduceMotion) return;
+    const grow = () => {
+      if (closing || source !== img || !lightbox.classList.contains("active")) return;
+      img.style.visibility = "hidden";
+      gsap.fromTo(lightboxImg, offsetFrom(img.getBoundingClientRect()), { x: 0, y: 0, scale: 1, duration: 0.65, ease: "expo.out" });
+    };
+    if (lightboxImg.complete && lightboxImg.naturalWidth) grow();
+    else lightboxImg.addEventListener("load", grow, { once: true });
+  };
+
+  projectImages.forEach((img) => {
+    img.style.cursor = "zoom-in";
     img.addEventListener("click", (e) => {
-      e.stopPropagation(); // Prevent ripple
-      lightboxImg.src = img.src;
-      lightbox.classList.add("active");
-      document.body.style.overflow = "hidden"; // Disable scroll
+      e.stopPropagation(); // no ripple
+      openLightbox(img);
     });
   });
 
-  // Close Lightbox function
-  const closeLightbox = () => {
-    lightbox.classList.remove("active");
-    document.body.style.overflow = ""; // Enable scroll
-    setTimeout(() => {
-      lightboxImg.src = ""; // Clear src after fade out
-    }, 300);
+  const finishClose = () => {
+    lightbox.classList.remove("active", "closing");
+    document.body.style.overflow = "";
+    if (source) source.style.visibility = "";
+    gsap.set(lightboxImg, { clearProps: "transform" });
+    closing = false;
   };
 
-  // Event Listeners for closing
+  const closeLightbox = () => {
+    if (closing || !lightbox.classList.contains("active")) return;
+    closing = true;
+    const target = source && source.getBoundingClientRect();
+    const visible = target && target.bottom > 0 && target.top < window.innerHeight;
+    // Still loading (nothing to morph yet): just fade out
+    const loaded = lightboxImg.naturalWidth > 0 && lightboxImg.getBoundingClientRect().width > 0;
+    if (reduceMotion || !visible || !loaded) {
+      gsap.killTweensOf(lightboxImg);
+      lightbox.classList.add("closing");
+      lightbox.classList.remove("active");
+      if (source) source.style.visibility = "";
+      setTimeout(finishClose, 300);
+      return;
+    }
+    lightbox.classList.add("closing");
+    gsap.to(lightboxImg, { ...offsetFrom(target), duration: 0.5, ease: "expo.inOut", onComplete: finishClose });
+  };
+
   if (lightboxClose) lightboxClose.addEventListener("click", closeLightbox);
-  
-  // Close on backdrop click
   lightbox.addEventListener("click", (e) => {
     if (e.target === lightbox) closeLightbox();
   });
-  
-  // Close on Escape key
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && lightbox.classList.contains("active")) {
-      closeLightbox();
-    }
+    if (e.key === "Escape" && lightbox.classList.contains("active")) closeLightbox();
   });
 }
 
@@ -1895,9 +1954,22 @@ function resumeOrigin() {
   return new DOMRect(window.innerWidth - 60, 20, 40, 40);
 }
 
+// The timed pop-up stays away if the visitor is already busy with something
+function autoOpenResume() {
+  const caseOpen = document.getElementById("case-study") && !document.getElementById("case-study").hidden;
+  const lightboxOpen = document.getElementById("lightbox")?.classList.contains("active");
+  const chatOpen = document.body.classList.contains("chat-open");
+  if (caseOpen || lightboxOpen || chatOpen) return;
+  openResumePreview();
+}
+
 async function openResumePreview() {
   if (!resumeOverlay || resumeBusy || resumeOverlay.classList.contains("active")) return;
+  try { sessionStorage.setItem("dr-resume-seen", "1"); } catch (e) {}
   resumeBusy = true;
+  // The PDF only downloads the first time the preview opens
+  const frame = resumeOverlay.querySelector("iframe[data-src]");
+  if (frame && !frame.getAttribute("src")) frame.src = frame.dataset.src;
   resumeOverlay.classList.add("goo-managed", "active");
   await gooMorph(resumeOrigin(), resumePopup.getBoundingClientRect(), { opening: true, zIndex: 14999 });
   resumeOverlay.classList.add("revealed");
@@ -1934,8 +2006,12 @@ if (resumePopup) {
 // We listen for the preloader becoming hidden, then wait 5 more seconds
 if (resumeOverlay) {
   const preloaderEl = document.getElementById("preloader");
+  // Only pop the preview on the first page view of a visit
+  try { if (sessionStorage.getItem("dr-resume-seen")) resumePopupShown = true; } catch (e) {}
 
-  if (preloaderEl && !preloaderEl.classList.contains("hidden")) {
+  if (resumePopupShown) {
+    // already shown this visit
+  } else if (preloaderEl && !preloaderEl.classList.contains("hidden")) {
     // Use MutationObserver to detect when preloader gets the "hidden" class
     const observer = new MutationObserver((mutations) => {
       mutations.forEach((mutation) => {
@@ -1944,9 +2020,7 @@ if (resumeOverlay) {
             resumePopupShown = true;
             observer.disconnect();
             // Wait 5 seconds after homepage is visible
-            setTimeout(() => {
-              openResumePreview();
-            }, 5000);
+            setTimeout(autoOpenResume, 5000);
           }
         }
       });
@@ -1957,9 +2031,7 @@ if (resumeOverlay) {
     // No preloader, show after 5 seconds
     if (!resumePopupShown) {
       resumePopupShown = true;
-      setTimeout(() => {
-        openResumePreview();
-      }, 5000);
+      setTimeout(autoOpenResume, 5000);
     }
   }
 
@@ -2274,9 +2346,10 @@ function initAIChatbot() {
   const RESUME = "./assets/Devansh_Resume.pdf";
 
   const PROJECTS = [
+    { name: "ISMS Manager", img: "./assets/projects-images/isms-manager.webp", line: "ISO 27001 compliance portal: 93 controls, 4-Eyes approvals", tags: "React · TypeScript · Supabase" },
+    { name: "Zomato Ops Intelligence", img: "./assets/projects-images/zomato.webp", line: "15-city delivery analytics on 119K+ orders, 38 DAX measures", tags: "Power BI · DAX · SQL" },
     { name: "ReadmitIQ", img: "./assets/projects-images/readmitIQ.webp", line: "Predicts patient readmission risk from 100K+ records", tags: "XGBoost · FastAPI · Power BI" },
     { name: "DriveGuard", img: "./assets/projects-images/driveguard.webp", line: "Real-time driver fatigue detection at 30 FPS with SOS alerts", tags: "OpenCV · MediaPipe · Python" },
-    { name: "Zomato Ops Intelligence", img: "./assets/projects-images/zomato.webp", line: "15-city delivery analytics on 119K+ orders, 38 DAX measures", tags: "Power BI · DAX · SQL" },
   ];
 
   function generateAIResponse(q) {
@@ -2285,20 +2358,21 @@ function initAIChatbot() {
 
     // Experience is checked first so "Work Experience" isn't caught by the
     // generic "work" keyword in Projects below.
-    if (has("experience", "job", "intern", "trainee", "lecturer", "role", "gdg", "worked")) {
+    if (has("experience", "job", "intern", "trainee", "lecturer", "role", "gdg", "worked", "naabhik", "sap", "current")) {
       return { html: `
-        Devansh has held <strong>3 roles</strong> so far:
+        Devansh has held <strong>4 roles</strong> so far:
         <ol class="ai-timeline ai-rich">
+          <li><b>Data Management &amp; Software Development Intern</b><span>Naabhik Solutions LLP · Oct 2026 – Present</span></li>
           <li><b>Data Analyst Trainee</b><span>LinuxWorld Informatics · Jun – Jul 2026</span></li>
-          <li><b>Lecturer Intern, System Programming</b><span>ITM SLS Baroda University · Jun – Nov 2025</span></li>
+          <li><b>University Lecturer, System Programming</b><span>ITM SLS Baroda University · Jun – Nov 2025</span></li>
           <li><b>Web Tech Coordinator</b><span>GDG on Campus ITMBU · Aug 2024 – May 2025</span></li>
         </ol>
         <div class="ai-btn-group ai-rich">${goBtn("View timeline", "#experience")}</div>` };
     }
 
-    if (has("project", "work", "readmit", "driveguard", "zomato", "build", "portfolio")) {
+    if (has("project", "work", "readmit", "driveguard", "zomato", "isms", "build", "portfolio")) {
       return { html: `
-        Here are Devansh's <strong>3 flagship projects</strong>:
+        Here are Devansh's <strong>4 flagship projects</strong>:
         <div class="ai-project-list ai-rich">
           ${PROJECTS.map((p, i) => `
             <button type="button" class="ai-project" data-goto="#projects" data-project="${i}">
@@ -2313,10 +2387,10 @@ function initAIChatbot() {
       return { html: `
         Devansh holds <strong>4 certifications</strong>:
         <ul class="ai-list ai-rich">
-          <li><b>Data Analytics &amp; BI Training</b><span>LinuxWorld Informatics · 2026</span></li>
+          <li><b>Industrial Training in Data Analytics &amp; BI</b><span>LinuxWorld Informatics · 2026</span></li>
           <li><b>Analytics Project Certification</b><span>LinuxWorld Informatics · 2026</span></li>
-          <li><b>Python, Data Analysis &amp; AI</b><span>Edunet Foundation · SAP Code Unnati · 2025</span></li>
-          <li><b>Machine Learning &amp; SAP Analytics</b><span>Edunet Foundation · SAP Code Unnati · 2026</span></li>
+          <li><b>Advanced Course in ML, Deep Learning &amp; SAP Analytics</b><span>Edunet Foundation · SAP Code Unnati · 2026</span></li>
+          <li><b>Foundation Course in Python, Data Analysis &amp; AI</b><span>Edunet Foundation · SAP Code Unnati · 2025</span></li>
         </ul>
         <div class="ai-btn-group ai-rich">${goBtn("See certificates", "#certificates")}</div>` };
     }
@@ -2325,7 +2399,7 @@ function initAIChatbot() {
       return { html: `
         Devansh is studying <strong>B.Tech in AI &amp; Data Science</strong> at ITM SLS Baroda University (2023 – 2027).
         <div class="ai-stats ai-rich">
-          <div class="ai-stat ai-stat-main"><b>9.15</b><span>CPI</span></div>
+          <div class="ai-stat ai-stat-main"><b>9.13</b><span>CGPA</span></div>
           <div class="ai-stat"><b>84%</b><span>10th · 2021</span></div>
           <div class="ai-stat"><b>72%</b><span>12th · 2023</span></div>
         </div>
@@ -2340,17 +2414,18 @@ function initAIChatbot() {
           ${group("BI &amp; visualisation", ["Power BI", "DAX", "Power Query", "Matplotlib", "Seaborn"])}
           ${group("SQL &amp; modelling", ["MySQL", "Star schemas", "CTEs", "Window functions"])}
           ${group("Python &amp; ML", ["Pandas", "NumPy", "Scikit-Learn", "EDA", "Statistics"])}
-          ${group("Deployment", ["FastAPI", "Docker", "Git", "REST APIs"])}
+          ${group("Enterprise data", ["SAP S/4HANA", "Master data", "Data governance", "ETL & migration"])}
+          ${group("Engineering", ["FastAPI", "Docker", "React", "TypeScript", "Supabase", "Git"])}
         </div>
         <div class="ai-btn-group ai-rich">${goBtn("View skills", "#skills")}</div>` };
     }
 
     if (has("resume", "cv", "download", "pdf")) {
       return { html: `
-        Here's Devansh's resume, a one-page PDF.
+        Here's Devansh's resume as a PDF.
         <div class="ai-file ai-rich">
           <span class="ai-file-icon" aria-hidden="true">PDF</span>
-          <span class="ai-file-text"><b>Devansh_Resume.pdf</b><small>Data Analyst · updated 2026</small></span>
+          <span class="ai-file-text"><b>Devansh_Resume.pdf</b><small>Data Analyst · updated Dec 2026</small></span>
         </div>
         <div class="ai-btn-group ai-rich">
           <a href="${RESUME}" download="Devansh_Resume.pdf" class="ai-action-btn ai-action-primary">Download ${ICON.down}</a>
@@ -2377,9 +2452,9 @@ function initAIChatbot() {
     return { html: `
       I'm not sure about that one, but I can help with:
       <ul class="ai-list ai-rich">
-        <li><b>Projects</b><span>ReadmitIQ, DriveGuard, Zomato</span></li>
+        <li><b>Projects</b><span>ISMS Manager, Zomato, ReadmitIQ, DriveGuard</span></li>
         <li><b>Skills</b><span>SQL, Power BI, Python, DAX</span></li>
-        <li><b>Experience &amp; education</b><span>3 roles · 9.15 CPI</span></li>
+        <li><b>Experience &amp; education</b><span>4 roles · 9.13 CGPA</span></li>
       </ul>
       <div class="ai-btn-group ai-rich">
         <a href="${RESUME}" download="Devansh_Resume.pdf" class="ai-action-btn">Download CV ${ICON.down}</a>
@@ -2387,3 +2462,208 @@ function initAIChatbot() {
       </div>` };
   }
 }
+
+// ===================== PROJECT CASE STUDIES =====================
+// "Case study" on a project card opens a side panel that walks through
+// Problem → Data → Approach → Results → Next steps.
+const CASES = {
+  readmitiq: {
+    title: "ReadmitIQ",
+    sub: "Patient readmission risk analyzer",
+    img: "./assets/projects-images/readmitIQ.webp",
+    github: "https://github.com/devanshrahatal/patient-readmission-risk",
+    problem: "30-day hospital readmissions cost healthcare systems over $26B a year and raise patient mortality. Spotting high-risk patients in messy EHR data by hand is slow and error-prone.",
+    data: "100,000+ patient EHR records, modelled into a 6-table MySQL star schema: dim_patient, dim_diagnosis, dim_medication, dim_hospital, fact_admissions and fact_shap_scores.",
+    steps: [
+      ["Warehouse", "Built an ETL pipeline that loads the raw records into the star schema."],
+      ["Model", "Trained XGBoost on 11 clinical features, balancing classes with SMOTE and validating with 5-fold cross-validation."],
+      ["Explain", "Computed SHAP risk explanations for every patient, so each score comes with its reasons."],
+      ["Serve", "Wrapped the model in a FastAPI REST API, containerised with Docker Compose."],
+      ["Report", "Designed a 4-page Power BI dashboard: Executive Overview, Clinical Risk, Patient Explorer, Model Performance."],
+    ],
+    results: [["0.65", "ROC-AUC"], ["43.4%", "Recall"], ["<100ms", "API response"], ["4", "Dashboard pages"]],
+    next: [
+      "Push recall above 43.4% with threshold tuning and richer features such as prior admissions.",
+      "Benchmark against a logistic-regression baseline for easier clinical sign-off.",
+      "Monitor drift as new admissions arrive.",
+    ],
+  },
+  driveguard: {
+    title: "DriveGuard",
+    sub: "Driver state monitoring & safety analytics",
+    img: "./assets/projects-images/driveguard.webp",
+    github: "https://github.com/devanshrahatal/driver-state-monitor",
+    problem: "Drowsy and distracted driving is behind over 20% of serious highway accidents, yet fleets rarely have real-time alerts or a way to audit a drive afterwards.",
+    data: "A live webcam feed at 30 FPS, tracked with MediaPipe's 3D Face Mesh, plus a 10-metric CSV telemetry log written for every session.",
+    steps: [
+      ["Detect", "Measured Eye Aspect Ratio (EAR < 0.23) and Mouth Aspect Ratio (MAR > 0.6) on every frame with OpenCV and MediaPipe."],
+      ["Score", "Combined blink rate, yawning and 3D head pose (yaw, pitch, roll) into a 0–100% fatigue score."],
+      ["Alert", "Escalated from audio sirens to voice break timers, then an automatic SOS email within 15 s of no response, with a 5-second video clip attached."],
+      ["Audit", "Built a post-drive engine that turns the telemetry into 3 trend charts, Gemini AI recommendations and an A–F graded PDF safety report."],
+    ],
+    results: [["30 FPS", "Real-time vision"], ["15 s", "SOS trigger"], ["10", "Metrics logged"], ["A–F", "Graded reports"]],
+    next: [
+      "Validate the thresholds on a labelled drowsiness dataset and report precision and recall.",
+      "Calibrate per driver, since glasses and lighting shift the baseline.",
+      "Add a fleet dashboard that compares sessions across drivers.",
+    ],
+  },
+  isms: {
+    title: "ISMS Manager",
+    sub: "Information security & compliance portal",
+    img: "./assets/projects-images/isms-manager.webp",
+    problem: "Running an ISO/IEC 27001 programme from scattered files makes audits slow and leaves no reliable record of who approved or changed each policy.",
+    data: "93 Annex A controls of ISO/IEC 27001:2022 across 2 legal entities, with their policies, evidence documents and revision history, stored in 16 normalized PostgreSQL tables on Supabase.",
+    steps: [
+      ["API", "Engineered 37 REST endpoints in Node.js and Express."],
+      ["Access", "Added 6-role access control and 4-Eyes approval workflows, so no document is approved by one person alone."],
+      ["Hygiene", "Automated document hygiene scanning and revision tracking."],
+      ["Audit", "Kept an immutable audit log and built 1-click exports for auditors."],
+    ],
+    results: [["93", "Annex A controls"], ["37", "API endpoints"], ["6", "Access roles"], ["16", "Database tables"]],
+  },
+  zomato: {
+    title: "Zomato Operations Intelligence",
+    sub: "Executive & logistics dashboard",
+    img: "./assets/projects-images/zomato.webp",
+    github: "https://github.com/devanshrahatal/Zomato-Operations-Intelligence",
+    problem: "Delivery across 15+ cities suffers SLA breaches in the monsoon, restaurant prep bottlenecks and customer churn, with no single view of operations.",
+    data: "A Python simulation of 18 months (Jan 2024 – Jun 2025): 15 cities, 1,287 restaurants, 669 riders, 119,994 orders and 123,275 payment attempts, stored in a MySQL star schema with 7 dimension and 2 fact tables.",
+    steps: [
+      ["Simulate", "Generated realistic orders with weather and monsoon delays and payment-gateway drop-offs built in."],
+      ["Model", "Designed the star schema around fact_orders and fact_payments."],
+      ["Measure", "Wrote 38 DAX measures for revenue, SLA, ratings and churn."],
+      ["Report", "Built a 3-page Power BI dashboard: Executive & Financial, Operations & Delivery, Customer Behaviour & Churn."],
+    ],
+    results: [["119,994", "Orders"], ["38", "DAX measures"], ["15", "Cities"], ["3", "Dashboard pages"]],
+    insights: [
+      "Orders peak twice a day: 12 PM (14,223 orders) and 8 PM (15,298).",
+      "Mumbai and Delhi alone account for over a third of all orders.",
+      "Cash on delivery succeeds 92.8% of the time, against about 95% for digital payments.",
+    ],
+    next: [
+      "Forecast hourly demand to plan rider shifts around the lunch and dinner peaks.",
+      "Re-run the dashboard on a public delivery dataset to compare with the simulation.",
+    ],
+  },
+};
+
+(function initCaseStudies() {
+  const root = document.getElementById("case-study");
+  const body = document.getElementById("case-body");
+  if (!root || !body) return;
+  const panel = root.querySelector(".case-panel");
+  const backdrop = root.querySelector(".case-backdrop");
+  let opener = null;
+
+  const render = (c) => `
+    <img class="case-hero" src="${c.img}" alt="" />
+    <p class="case-kicker">Case study</p>
+    <h2 id="case-title">${c.title}</h2>
+    <p class="case-sub">${c.sub}</p>
+    <div class="case-results">${c.results.map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join("")}</div>
+    <section><h3><span>01</span>Problem</h3><p>${c.problem}</p></section>
+    <section><h3><span>02</span>Data</h3><p>${c.data}</p></section>
+    <section><h3><span>03</span>Approach</h3><ol class="case-steps">${c.steps.map(([t, d]) => `<li><b>${t}</b><p>${d}</p></li>`).join("")}</ol></section>
+    ${c.insights ? `<section><h3><span>04</span>What the data shows</h3><ul class="case-list">${c.insights.map((i) => `<li>${i}</li>`).join("")}</ul></section>` : ""}
+    ${c.next ? `<section><h3><span>${c.insights ? "05" : "04"}</span>What I'd improve next</h3><ul class="case-list">${c.next.map((i) => `<li>${i}</li>`).join("")}</ul></section>` : ""}
+    ${c.github ? `<a class="btn-sm case-gh" href="${c.github}" target="_blank" rel="noopener">View code on GitHub</a>` : ""}`;
+
+  function open(key, btn) {
+    const c = CASES[key];
+    if (!c) return;
+    opener = btn;
+    body.innerHTML = render(c);
+    root.hidden = false;
+    document.body.style.overflow = "hidden";
+    body.scrollTop = 0;
+    if (!reduceMotion) {
+      gsap.fromTo(backdrop, { opacity: 0 }, { opacity: 1, duration: 0.35 });
+      gsap.fromTo(panel, { xPercent: 100 }, { xPercent: 0, duration: 0.6, ease: "expo.out" });
+      gsap.from(body.children, { y: 18, opacity: 0, duration: 0.5, stagger: 0.05, delay: 0.15, ease: "power2.out" });
+    }
+    root.querySelector(".case-close").focus();
+  }
+
+  function close() {
+    if (root.hidden) return;
+    const done = () => {
+      root.hidden = true;
+      document.body.style.overflow = "";
+      if (opener) opener.focus();
+    };
+    if (reduceMotion) return done();
+    gsap.to(backdrop, { opacity: 0, duration: 0.3 });
+    gsap.to(panel, { xPercent: 100, duration: 0.4, ease: "power3.in", onComplete: done });
+  }
+
+  document.querySelectorAll("[data-case]").forEach((btn) => btn.addEventListener("click", () => open(btn.dataset.case, btn)));
+  root.addEventListener("click", (e) => { if (e.target.closest("[data-close]")) close(); });
+  document.addEventListener("keydown", (e) => {
+    if (root.hidden) return;
+    if (e.key === "Escape") close();
+    // Keep Tab inside the panel while it's open
+    if (e.key === "Tab") {
+      const f = [...panel.querySelectorAll("a[href], button")];
+      const first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  });
+})();
+
+// ===================== EASTER EGG: type "sql" =====================
+(function initEasterEgg() {
+  let typed = "";
+  let busy = false;
+  document.addEventListener("keydown", (e) => {
+    const t = e.target;
+    if (busy || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    if (e.key.length !== 1) return;
+    typed = (typed + e.key.toLowerCase()).slice(-3);
+    if (typed === "sql") { typed = ""; fire(); }
+  });
+
+  function toast() {
+    const el = document.createElement("div");
+    el.className = "egg-toast";
+    el.setAttribute("role", "status");
+    el.innerHTML = '<code>SELECT * FROM easter_eggs;</code><span>1 row returned. Nice find.</span>';
+    document.body.appendChild(el);
+    requestAnimationFrame(() => el.classList.add("show"));
+    setTimeout(() => { el.classList.remove("show"); setTimeout(() => el.remove(), 400); }, 3200);
+  }
+
+  function fire() {
+    busy = true;
+    toast();
+    if (reduceMotion) { setTimeout(() => (busy = false), 3200); return; }
+    const c = document.createElement("canvas");
+    c.className = "egg-rain";
+    document.body.appendChild(c);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = (c.width = innerWidth * dpr), h = (c.height = innerHeight * dpr);
+    const g = c.getContext("2d");
+    const size = 16 * dpr;
+    const glyphs = "SELECTFROMWHEREJOIN01{}()<>=*;ΣΔ∑".split("");
+    const drops = Array.from({ length: Math.ceil(w / size) }, () => -Math.random() * h / size);
+    const start = performance.now();
+    const DURATION = 3200;
+    (function frame(now) {
+      const t = now - start;
+      g.fillStyle = "rgba(5, 8, 22, 0.16)";
+      g.fillRect(0, 0, w, h);
+      g.font = `${size}px monospace`;
+      drops.forEach((y, i) => {
+        const ch = glyphs[(Math.random() * glyphs.length) | 0];
+        g.fillStyle = Math.random() < 0.08 ? "#ffffff" : "#E21C34";
+        g.fillText(ch, i * size, y * size);
+        drops[i] = y * size > h && Math.random() > 0.97 ? 0 : y + 1;
+      });
+      c.style.opacity = t > DURATION - 700 ? String(Math.max(0, (DURATION - t) / 700)) : "1";
+      if (t < DURATION) requestAnimationFrame(frame);
+      else { c.remove(); busy = false; }
+    })(start);
+  }
+})();
