@@ -55,6 +55,22 @@ This web application features a responsive dark-mode architecture built with van
 
 ---
 
+## Contact Form Setup
+
+The contact form posts to `api/contact.js`, a Vercel serverless function that emails each message to Devansh through [Resend](https://resend.com). Hitting **Reply** on the email answers the visitor. It includes a hidden spam-trap field and a limit of 5 messages per visitor every 10 minutes. No npm packages are needed.
+
+Set these in **Vercel → Project → Settings → Environment Variables**, then redeploy:
+
+| Variable | Value |
+| --- | --- |
+| `RESEND_API_KEY` | Required. API key from resend.com → API Keys (starts with `re_`). |
+| `CONTACT_TO` | Optional. Inbox that receives messages (defaults to `devanshrahatal@gmail.com`). Until a domain is verified in Resend, this must be the email the Resend account was created with. |
+| `RESEND_FROM` | Optional. Sender address once a domain is verified, e.g. `Portfolio <contact@yourdomain.com>`. Defaults to Resend's test sender `onboarding@resend.dev`. |
+
+To test locally, run `vercel dev`; opening `index.html` directly has no `/api` server behind it.
+
+---
+
 ## Contact & Professional Links
 
 - **Email**: [devanshrahatal@gmail.com](mailto:devanshrahatal@gmail.com)

@@ -9,3 +9,6 @@ ehthumbs.db
 # Local secrets & logs
 .env
 *.log
+
+# Vercel CLI (vercel dev / vercel link)
+.vercel/

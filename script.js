@@ -1,9 +1,18 @@
 // ================= INIT =================
 
 gsap.registerPlugin(ScrollTrigger);
-const ST_DEBUG = false;
+
+// Visitors who ask their OS for less motion get a calm page: no ambient loops,
+// particles, ripples, scrambles, tilts or typewriter.
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const footerYear = document.getElementById("footer-year");
+if (footerYear) footerYear.textContent = new Date().getFullYear();
 
 // ================= PRELOADER LOGIC =================
+// Plays once per browser session (repeat visits and reloads go straight to the
+// page), and a click or any key skips it. An inline script in <head> adds
+// .skip-preloader to <html> before first paint when it was already seen.
 const preloaderLogs = [
   { text: "Initializing Data Pipeline...", delay: 400 },
   { text: "Loading Analytics Modules... [OK]", delay: 800, type: "success" },
@@ -11,47 +20,47 @@ const preloaderLogs = [
   { text: "Verifying Dataset Access... [GRANTED]", delay: 2100, type: "success" },
   { text: "Analytics Engine Online. Welcome, User.", delay: 2600, type: "highlight" }
 ];
+const PRELOADER_KEY = "dr-preloader-seen";
 
 const logContainer = document.getElementById("preloader-logs");
 const preloader = document.getElementById("preloader");
+const skipPreloader = !preloader || document.documentElement.classList.contains("skip-preloader");
+const preloaderTimers = [];
+let preloaderDone = false;
 
-if (logContainer && preloader) {
-  // Lock scroll
-  document.body.style.overflow = "hidden";
+// Called when the logs finish, on skip, or right away when already seen.
+// (Runs only after the hero timeline `tl` below exists.)
+function finishPreloader() {
+  if (preloaderDone) return;
+  preloaderDone = true;
+  preloaderTimers.forEach(clearTimeout);
+  try { sessionStorage.setItem(PRELOADER_KEY, "1"); } catch (e) { /* private mode */ }
+  if (preloader) preloader.classList.add("hidden");
+  document.body.style.overflow = "";
+  tl.play();
+  ScrollTrigger.refresh();
+}
 
-  let cumulativeDelay = 0;
+if (logContainer && preloader && !skipPreloader) {
+  document.body.style.overflow = "hidden"; // lock scroll while it plays
 
   preloaderLogs.forEach((log, index) => {
-    setTimeout(() => {
-      // Remove cursor from previous line if any (optional, but keep it simple: just append lines before cursor)
+    preloaderTimers.push(setTimeout(() => {
       const cursor = logContainer.querySelector(".cursor");
-      
       const p = document.createElement("div");
       p.className = `log-line ${log.type || ""}`;
       p.textContent = `> ${log.text}`;
-      
-      // Insert before cursor
       logContainer.insertBefore(p, cursor);
-      
-      // Auto-scroll to bottom
       logContainer.scrollTop = logContainer.scrollHeight;
 
-      // If last log, finish up
       if (index === preloaderLogs.length - 1) {
-        setTimeout(() => {
-          // Fade out
-          preloader.classList.add("hidden");
-          document.body.style.overflow = ""; // Enable scroll
-          
-          // Trigger Hero Animations manually
-          if (typeof tl !== 'undefined') tl.play();
-          
-          ScrollTrigger.refresh();
-          
-        }, 800); // Pause after last log before fade
+        preloaderTimers.push(setTimeout(finishPreloader, 800)); // pause on the last line
       }
-    }, log.delay);
+    }, log.delay));
   });
+
+  preloader.addEventListener("click", finishPreloader);
+  document.addEventListener("keydown", finishPreloader, { once: true });
 }
 
 // Scroll Progress Bar & Watermark Percentage
@@ -77,129 +86,156 @@ function updateScrollProgress() {
 
 window.addEventListener("scroll", updateScrollProgress, { passive: true });
 window.addEventListener("resize", updateScrollProgress);
-document.addEventListener("DOMContentLoaded", updateScrollProgress);
 window.addEventListener("load", updateScrollProgress);
-setTimeout(updateScrollProgress, 800);
-
-// GSAP ScrollTrigger Backup for Top Progress Line & Watermark %
-ScrollTrigger.create({
-  trigger: document.body,
-  start: "top top",
-  end: "bottom bottom",
-  scrub: true,
-  onUpdate: (self) => {
-    const val = Math.round(self.progress * 100);
-    const progressBar = document.getElementById("scroll-progress");
-    const percentText = document.getElementById("scroll-percent-text");
-
-    if (progressBar) progressBar.style.width = val + "%";
-    if (percentText) percentText.innerText = val + "%";
-  }
-});
+updateScrollProgress();
 
 // =============== GSAP Hero Entrance Animations ===============
 
-// Timeline for smooth sequential entrance (Paused initially, triggered by preloader)
-const tl = gsap.timeline({ paused: true, delay: 0.1, ease: "power3.out" });
-
-// If preloader doesn't exist (e.g. removed), play immediately
-if (!document.getElementById("preloader")) {
-  tl.play();
+// Split the name into letters so they can rise in one by one. Screen readers
+// get the whole name from aria-label; the letter spans are hidden from them.
+const heroTitle = document.querySelector(".hero-title");
+let heroChars = [];
+if (heroTitle && !reduceMotion) {
+  heroTitle.setAttribute("aria-label", heroTitle.textContent.replace(/\s+/g, " ").trim());
+  const splitLetters = (node) => {
+    [...node.childNodes].forEach((child) => {
+      if (child.nodeType === Node.TEXT_NODE) {
+        const frag = document.createDocumentFragment();
+        [...child.textContent].forEach((ch) => {
+          if (/\s/.test(ch)) { frag.appendChild(document.createTextNode(ch)); return; }
+          const span = document.createElement("span");
+          span.className = "char";
+          span.setAttribute("aria-hidden", "true");
+          span.textContent = ch;
+          frag.appendChild(span);
+        });
+        child.replaceWith(frag);
+      } else if (child.nodeType === Node.ELEMENT_NODE) {
+        splitLetters(child);
+      }
+    });
+  };
+  splitLetters(heroTitle);
+  heroChars = heroTitle.querySelectorAll(".char");
+  heroTitle.classList.add("is-intro"); // hides the glitch layers until the letters land
 }
 
-// Hero text animations
-tl.from(".hero-eyebrow", { opacity: 0, y: -20, duration: 0.4 })
-  .add("nameStart", "-=0.2") // Start label for name sync
-  .from(".hero-title", { opacity: 0, y: 30, duration: 0.5 }, "nameStart")
-  .from(".hero-subtitle", { opacity: 0, y: 25, duration: 0.45 }, "-=0.3")
-  .from(".hero-desc", { opacity: 0, y: 20, duration: 0.45 }, "-=0.3")
-  .from(".hero-actions", { opacity: 0, y: 20, duration: 0.5 }, "-=0.3")
-  .from(".hero-tags span", {
-    opacity: 0,
-    y: 10,
-    duration: 0.4,
-    stagger: 0.1,
+// Timeline for smooth sequential entrance (paused; started by finishPreloader)
+const tl = gsap.timeline({ paused: true, delay: 0.1, ease: "power3.out" });
+
+// Reduced motion: the hero is simply there (the timeline stays empty)
+if (!reduceMotion) {
+  // Hero text animations
+  tl.from(".hero-eyebrow", { opacity: 0, y: -20, duration: 0.4 })
+    .add("nameStart", "-=0.2"); // Start label for name sync
+
+  if (heroChars.length) {
+    tl.from(heroChars, {
+      opacity: 0,
+      yPercent: 70,
+      rotateX: -80,
+      transformPerspective: 400,
+      duration: 0.6,
+      ease: "back.out(1.7)",
+      stagger: 0.035,
+    }, "nameStart")
+      .call(() => heroTitle.classList.remove("is-intro"));
+  } else {
+    tl.from(".hero-title", { opacity: 0, y: 30, duration: 0.5 }, "nameStart");
+  }
+
+  tl.from(".hero-subtitle", { opacity: 0, y: 25, duration: 0.45 }, "-=0.45")
+    .from(".hero-desc", { opacity: 0, y: 20, duration: 0.45 }, "-=0.3")
+    .from(".hero-actions", { opacity: 0, y: 20, duration: 0.5 }, "-=0.3")
+    .from(".hero-tags span", {
+      opacity: 0,
+      y: 10,
+      duration: 0.4,
+      stagger: 0.1,
+    });
+
+  // Hero image wrapper (photo)
+  tl.from(
+    ".hero-image-wrapper",
+    {
+      opacity: 0,
+      y: 10,
+      scale: 0.9,
+      duration: 0.6,
+      ease: "back.out(1.7)", // subtle pop effect
+    },
+    "nameStart"
+  );
+
+  // Right-side card animation
+  tl.from(
+    ".hero-card",
+    {
+      opacity: 0,
+      x: 60,
+      duration: 0.6,
+    },
+    "-=0.4"
+  );
+
+  // Floating badge animation
+  tl.from(
+    ".floating-badge",
+    {
+      opacity: 0,
+      y: -20,
+      duration: 0.6,
+    },
+    "-=0.5"
+  );
+}
+
+// Already seen this session (or no preloader): reveal the page right away
+if (skipPreloader) finishPreloader();
+
+// =============== Ambient Loops (badge float, photo float, glow pulse) ===============
+
+if (!reduceMotion) {
+  gsap.to(".floating-badge", {
+    y: 8,
+    repeat: -1,
+    yoyo: true,
+    ease: "power1.inOut",
+    duration: 1.5,
   });
 
-// Hero image wrapper (photo)
-tl.from(
-  ".hero-image-wrapper",
-  {
-    opacity: 0,
-    y: 10,
-    scale: 0.9,
-    duration: 0.6,
-    ease: "back.out(1.7)", // subtle pop effect
-  },
-  "nameStart"
-);
+  gsap.to(".hero-image-wrapper", {
+    y: -12,
+    repeat: -1,
+    yoyo: true,
+    ease: "sine.inOut",
+    duration: 3,
+  });
 
-// Right-side card animation
-tl.from(
-  ".hero-card",
-  {
-    opacity: 0,
-    x: 60,
-    duration: 0.6,
-  },
-  "-=0.4"
-);
+  gsap.to(".bg-blur-1", {
+    opacity: 0.9,
+    scale: 1.15,
+    duration: 4,
+    repeat: -1,
+    yoyo: true,
+    ease: "sine.inOut",
+  });
 
-// Floating badge animation
-tl.from(
-  ".floating-badge",
-  {
-    opacity: 0,
-    y: -20,
-    duration: 0.6,
-  },
-  "-=0.5"
-);
-
-// =============== Floating Badge Effect (Loop) ===============
-
-gsap.to(".floating-badge", {
-  y: 8,
-  repeat: -1,
-  yoyo: true,
-  ease: "power1.inOut",
-  duration: 1.5,
-});
-
-// Photo float loop
-gsap.to(".hero-image-wrapper", {
-  y: -12,
-  repeat: -1,
-  yoyo: true,
-  ease: "sine.inOut",
-  duration: 3,
-});
-
-// =============== Background Glow Pulsing ===============
-
-gsap.to(".bg-blur-1", {
-  opacity: 0.9,
-  scale: 1.15,
-  duration: 4,
-  repeat: -1,
-  yoyo: true,
-  ease: "sine.inOut",
-});
-
-gsap.to(".bg-blur-2", {
-  opacity: 0.75,
-  scale: 1.2,
-  duration: 5,
-  repeat: -1,
-  yoyo: true,
-  ease: "sine.inOut",
-});
+  gsap.to(".bg-blur-2", {
+    opacity: 0.75,
+    scale: 1.2,
+    duration: 5,
+    repeat: -1,
+    yoyo: true,
+    ease: "sine.inOut",
+  });
+}
 
 // =============== Hover Depth effect for hero card ===============
 
 const heroCard = document.querySelector(".hero-card");
 
-if (heroCard) {
+if (heroCard && !reduceMotion) {
   heroCard.addEventListener("mousemove", (e) => {
     const rect = heroCard.getBoundingClientRect();
     const x = e.clientX - rect.left - rect.width / 2;
@@ -222,8 +258,6 @@ if (heroCard) {
       ease: "power3.out",
     });
   });
-} else {
-  console.warn(".hero-card not found — skipping hover depth effect.");
 }
 
 // =============== Random Electric Spark on Orbit Dot ===============
@@ -246,7 +280,7 @@ function triggerSpark() {
 }
 
 // Start the loop
-if (orbitDot) {
+if (orbitDot && !reduceMotion) {
   setTimeout(triggerSpark, 3000); // Initial delay
 }
 
@@ -259,35 +293,37 @@ gsap.from(".navbar", {
   ease: "power2.out",
 });
 
-// ================= SECTION HEADINGS REVEAL ANIMATIONS =================
-ScrollTrigger.batch(".section-title, .section-subtitle, .dashboard-subtitle, .education-subtitle, .services-subtitle, .projects-subtitle, .skills-subtitle, .experience-subtitle, .certificates-subtitle, .contact-subtitle", {
-  start: "top 92%",
-  once: true,
-  onEnter: batch => gsap.fromTo(batch, 
-    { opacity: 0, y: 25, scale: 0.96 },
-    { opacity: 1, y: 0, scale: 1, duration: 0.6, stagger: 0.08, ease: "power2.out" }
-  )
-});
+// ================= SCROLL REVEALS (one style everywhere) =================
+// Every block fades up the same way as it scrolls into view; blocks that enter
+// together stagger. One animation per element (sections themselves no longer
+// fade as a whole, which used to fight with their cards animating inside).
+const REVEAL_FROM = { opacity: 0, y: 32 };
+const REVEAL_TO = { opacity: 1, y: 0, duration: 0.75, ease: "power3.out", stagger: 0.12, overwrite: "auto" };
 
-// ================== ABOUT SECTION SCROLL ANIMATION ==================
+function revealOnScroll(selector) {
+  const items = gsap.utils.toArray(selector);
+  if (!items.length || reduceMotion) return; // reduced motion: just stay visible
+  gsap.set(items, REVEAL_FROM);
+  ScrollTrigger.batch(items, {
+    start: "top 88%",
+    once: true,
+    onEnter: (batch) => gsap.to(batch, REVEAL_TO),
+  });
+}
 
-ScrollTrigger.batch(".about-left, .about-right", {
-  start: "top 95%",
-  once: true,
-  onEnter: batch => gsap.fromTo(batch, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.7, stagger: 0.2, ease: "power2.out" })
-});
-ScrollTrigger.batch(".highlight-card", {
-  start: "top 95%",
-  once: true,
-  onEnter: batch => gsap.fromTo(batch, { opacity: 0, y: 25 }, { opacity: 1, y: 0, duration: 0.5, stagger: 0.15, ease: "power2.out" })
-});
-
-// ===================== PROJECTS SCROLL ANIMATION =====================
-ScrollTrigger.batch(".project-card", {
-  start: "top 95%",
-  once: true,
-  onEnter: batch => gsap.fromTo(batch, { opacity: 0, y: 35 }, { opacity: 1, y: 0, duration: 0.7, stagger: 0.2, ease: "power2.out" })
-});
+[
+  ".section-title, .dashboard-subtitle, .education-subtitle, .services-subtitle, .projects-subtitle, .skills-subtitle, .experience-subtitle, .certificates-subtitle, .contact-subtitle",
+  ".about-left, .about-right",
+  ".highlight-card",
+  ".dashboard-card",
+  ".edu-card",
+  ".service-card",
+  ".project-card",
+  ".tech-marquee, .skill-category",
+  ".year-header, .exp-card",
+  ".certificates-marquee",
+  ".contact-wrapper > *",
+].forEach(revealOnScroll);
 
 // ===================== SKILLS ACCORDION =====================
 const skillHeaders = document.querySelectorAll(".skill-header");
@@ -296,7 +332,9 @@ skillHeaders.forEach(header => {
   header.addEventListener("click", () => {
     const category = header.parentElement;
     const grid = category.querySelector(".skills-grid");
+    const toggle = header.querySelector(".skill-toggle");
     const isOpen = category.classList.contains("active");
+    if (toggle) toggle.setAttribute("aria-expanded", String(!isOpen));
 
     if (isOpen) {
       // Close
@@ -317,23 +355,17 @@ skillHeaders.forEach(header => {
   });
 });
 
-// Setup Initial State (First one active is handled by CSS class, but need to set height for animation to work right)
-// Actually we will treat "active" class in HTML as "initially open" source of truth
+// Initial state: the "active" class in the HTML marks a group as open on load
 document.querySelectorAll(".skill-category").forEach(cat => {
   const grid = cat.querySelector(".skills-grid");
-  if (cat.classList.contains("active")) {
-    gsap.set(grid, { height: "auto", opacity: 1, paddingBottom: "1.5rem" });
+  const toggle = cat.querySelector(".skill-toggle");
+  const open = cat.classList.contains("active");
+  if (toggle) toggle.setAttribute("aria-expanded", String(open));
+  if (open) {
+    gsap.set(grid, { height: "auto", opacity: 1, paddingTop: "1.5rem", paddingBottom: "1.5rem" });
   } else {
-    gsap.set(grid, { height: 0, opacity: 0, paddingBottom: 0 });
+    gsap.set(grid, { height: 0, opacity: 0, paddingTop: 0, paddingBottom: 0 });
   }
-});
-
-// ===================== CONTACT SECTION ANIMATIONS =====================
-
-ScrollTrigger.batch(".contact-wrapper > *", {
-  start: "top 95%",
-  once: true,
-  onEnter: batch => gsap.to(batch, { opacity: 1, y: 0, duration: 0.7, stagger: 0.2 })
 });
 
 // ================= BACK TO TOP BUTTON =================
@@ -369,12 +401,18 @@ const navLinks = document.querySelectorAll(".mobile-nav a");
 function closeMenu() {
   if (mobileNav) mobileNav.classList.remove("active");
   if (navOverlay) navOverlay.classList.remove("active");
+  if (menuBtn) menuBtn.setAttribute("aria-expanded", "false");
 }
 
 function openMenu() {
   if (mobileNav) mobileNav.classList.add("active");
   if (navOverlay) navOverlay.classList.add("active");
+  if (menuBtn) menuBtn.setAttribute("aria-expanded", "true");
 }
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && mobileNav && mobileNav.classList.contains("active")) closeMenu();
+});
 
 if (menuBtn && mobileNav) {
   menuBtn.addEventListener("click", openMenu);
@@ -399,7 +437,11 @@ if (menuBtn && mobileNav) {
 const cursorDot = document.querySelector(".custom-cursor-dot");
 const cursorRing = document.querySelector(".custom-cursor-ring");
 
-if (cursorDot && cursorRing) {
+// The system cursor always stays visible; the ring is a trailing decoration around it.
+if (cursorDot && cursorRing && reduceMotion) {
+  cursorDot.style.display = "none";
+  cursorRing.style.display = "none";
+} else if (cursorDot && cursorRing) {
   let mouseX = 0, mouseY = 0;
   let ringX = 0, ringY = 0;
   const ringSpeed = 0.15; // Easing factor for trailing ring
@@ -466,96 +508,40 @@ if (cursorDot && cursorRing) {
   if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
     cursorDot.style.display = "none";
     cursorRing.style.display = "none";
-    document.body.style.cursor = "auto";
   }
-} else {
-  console.warn("Custom cursor elements not found — skipping custom cursor.");
 }
 
 // Ensure ScrollTrigger recalculates positions (helpful after dynamic layout)
 if (window.ScrollTrigger) {
   ScrollTrigger.refresh();
 }
-// ===================== EXPERIENCE SECTION ANIMATION =====================
-
-ScrollTrigger.batch(".exp-card", {
-  start: "top 95%",
-  once: true,
-  onEnter: batch => gsap.to(batch, {
-    opacity: 1,
-    y: 0,
-    duration: 0.7,
-    stagger: 0.2,
-    ease: "power3.out"
-  })
-});
-ScrollTrigger.batch(".exp-dot", {
-  start: "top 90%",
-  once: true,
-  onEnter: batch => gsap.to(batch, {
-    scale: 1,
-    opacity: 1,
-    duration: 0.4,
-    stagger: 0.15,
-    ease: "back.out(1.8)",
-    boxShadow: "0 0 15px rgba(226, 28, 52, 0.9)"
-  })
-});
-document.querySelectorAll(".exp-card").forEach(card => {
-  card.addEventListener("mousemove", e => {
-    const r = card.getBoundingClientRect();
-    const x = e.clientX - r.left - r.width / 2;
-    const y = e.clientY - r.top - r.height / 2;
-
-    gsap.to(card, {
-      rotationY: x * 0.03,
-      rotationX: -y * 0.03,
-      duration: 0.3,
-      ease: "power2.out",
+// ===================== EXPERIENCE TIMELINE =====================
+// The centre line fills in as you scroll (its glowing tip stays ~60% down the
+// screen) and each dot lights up the moment the line reaches it. Scrolling back
+// up rewinds both. (Card tilt is handled by the shared 3D tilt further down.)
+const timelineFill = document.querySelector(".timeline-glow");
+if (timelineFill) {
+  if (reduceMotion) {
+    timelineFill.style.height = "100%";
+  } else {
+    gsap.fromTo(timelineFill, { height: "0%" }, {
+      height: "100%",
+      ease: "none",
+      scrollTrigger: { trigger: ".experience-timeline", start: "top 60%", end: "bottom 60%", scrub: 0.4 },
     });
-  });
-
-  card.addEventListener("mouseleave", () => {
-    gsap.to(card, { rotationY: 0, rotationX: 0, duration: 0.6, ease: "power3.out" });
-  });
-});
-ScrollTrigger.batch(".exp-item", {
-  start: "top 80%",
-  once: true,
-  onEnter: batch => batch.forEach(item => {
-    const dot = item.querySelector(".exp-dot");
-    if (dot) {
-      dot.classList.add("active");
-      gsap.to(dot, { opacity: 1, scale: 1, duration: 0.4 });
-    }
-  })
-});
-const glow = document.querySelector(".timeline-glow");
-
-if (glow) {
-  ScrollTrigger.create({
-    trigger: ".experience-timeline",
-    start: "top top",
-    end: "bottom bottom",
-    scrub: true,
-    onUpdate: self => {
-      glow.style.opacity = 1;
-      glow.style.top = `${self.progress * 100}%`;
-    },
-  });
+  }
 }
 
-ScrollTrigger.batch(".year-header", {
-  start: "top 90%",
-  once: true,
-  onEnter: batch => gsap.to(batch, {
-    opacity: 1,
-    y: 0,
-    duration: 0.6,
-    stagger: 0.15,
-    ease: "power3.out"
-  })
+document.querySelectorAll(".exp-dot").forEach((dot) => {
+  if (reduceMotion) { dot.classList.add("active"); return; }
+  ScrollTrigger.create({
+    trigger: dot,
+    start: "top 60%",
+    onEnter: () => dot.classList.add("active"),
+    onLeaveBack: () => dot.classList.remove("active"),
+  });
 });
+
 // ===================== TYPEWRITER ANIMATION =====================
 
 const roles = [
@@ -594,28 +580,43 @@ function typeWriter() {
   setTimeout(typeWriter, deleting ? eraseSpeed : speed);
 }
 
-typeWriter();
+if (reduceMotion) {
+  const el = document.getElementById("typewriter");
+  if (el) el.textContent = roles.join(" · ");
+} else {
+  typeWriter();
+}
 
 // ===================== NEURAL NETWORK BACKGROUND EFFECT =====================
 
 const canvas = document.getElementById("antigravity-canvas");
 if (canvas) {
   const ctx = canvas.getContext("2d");
-  let width, height;
+  let width = 0, height = 0;
   let particles = [];
-  
-  // Configuration
-  const particleCount = 60; // Total nodes
+
+  // Configuration (fewer nodes on small screens: the line pass is O(n²))
+  const particleCountFor = (w) => (w <= 480 ? 22 : w <= 768 ? 32 : w <= 1280 ? 48 : 60);
   const connectionDistance = 140; // Max distance to draw line
   const mouseDistance = 180; // Max distance for mouse connection
 
-  // Resize handling
+  // Resize handling. Phones fire "resize" when the address bar shows or hides
+  // while scrolling (height-only change): keep the particles then, just clamp them.
   function resize() {
+    const widthChanged = window.innerWidth !== width;
     width = window.innerWidth;
     height = window.innerHeight;
-    canvas.width = width;
-    canvas.height = height;
-    initParticles(); // Re-scatter when resized
+    // Draw at the screen's real pixel density (capped at 2x) so dots and lines are sharp
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (widthChanged || particles.length === 0) {
+      initParticles();
+    } else {
+      particles.forEach(p => { p.y = Math.min(p.y, height); });
+    }
+    if (reduceMotion) drawFrame(false);
   }
   window.addEventListener("resize", resize);
   
@@ -652,6 +653,7 @@ if (canvas) {
 
   function initParticles() {
     particles = [];
+    const particleCount = particleCountFor(width);
     for (let i = 0; i < particleCount; i++) {
       particles.push(new Node());
     }
@@ -668,13 +670,13 @@ if (canvas) {
     mouse.y = null;
   });
 
-  // Loop
-  function animate() {
+  // One frame. `move` is false for the single still frame drawn under reduced motion.
+  function drawFrame(move) {
     ctx.clearRect(0, 0, width, height);
-    
+
     // Update and draw all particles
     for (let i = 0; i < particles.length; i++) {
-      particles[i].update();
+      if (move) particles[i].update();
       particles[i].draw(ctx);
       
       // Connect to other particles
@@ -694,7 +696,7 @@ if (canvas) {
       }
       
       // Connect to mouse
-      if (mouse.x != null) {
+      if (move && mouse.x != null) {
         const dx = particles[i].x - mouse.x;
         const dy = particles[i].y - mouse.y;
         const distance = Math.hypot(dx, dy);
@@ -715,43 +717,57 @@ if (canvas) {
         }
       }
     }
+  }
+
+  const lightboxEl = document.getElementById("lightbox");
+  function animate() {
+    // Nothing to see behind the full-screen image viewer: skip the work
+    if (!(lightboxEl && lightboxEl.classList.contains("active"))) drawFrame(true);
     requestAnimationFrame(animate);
   }
 
-  // Start
+  // Start (resize() also draws the still frame under reduced motion)
   resize();
-  animate();
-  
+  if (!reduceMotion) animate();
 }
 
 // ===================== PERFECT WATER RIPPLE EFFECT =====================
 
-window.addEventListener("click", (e) => {
-  // Create multiple rings for the ripple effect
-  const ripplesToSpawn = 4; // Increased for fluid depth
-  
-  for (let i = 0; i < ripplesToSpawn; i++) {
-    setTimeout(() => {
-      const ripple = document.createElement("div");
-      ripple.className = "water-ripple";
-      
-      // Position it at click center
-      ripple.style.left = `${e.clientX}px`;
-      ripple.style.top = `${e.clientY}px`;
-      
-      // Randomize size slightly for organic feel
-      const size = Math.random() * 10 + 20; // 20-30px initial base
-      ripple.style.width = `${size}px`;
-      ripple.style.height = `${size}px`;
+// Like a drop hitting still water: a small splash at the point of contact, then
+// three waves spreading out one after another. Each wave is smaller and fainter
+// than the one before, and slows down as it spreads. Rings are drawn at full
+// size and scaled *down* at the start, so they stay crisp.
+const RIPPLE_WAVES = [
+  { size: 260, dur: 1500, delay: 0,   peak: 1 },
+  { size: 190, dur: 1400, delay: 150, peak: 0.7 },
+  { size: 120, dur: 1300, delay: 300, peak: 0.45 },
+];
 
-      document.body.appendChild(ripple);
-      
-      // Remove after animation
-      ripple.addEventListener("animationend", () => {
-        ripple.remove();
-      });
-    }, i * 120); // 120ms staggered delay
-  }
+if (!reduceMotion) window.addEventListener("click", (e) => {
+  const ripple = document.createElement("div");
+  ripple.className = "ripple";
+  ripple.style.left = `${e.clientX}px`;
+  ripple.style.top = `${e.clientY}px`;
+
+  const drop = document.createElement("span");
+  drop.className = "ripple-drop";
+  ripple.appendChild(drop);
+
+  const jitter = 0.9 + Math.random() * 0.2; // no two splashes exactly alike
+  let longest = 0;
+  RIPPLE_WAVES.forEach((w) => {
+    const ring = document.createElement("span");
+    ring.className = "ripple-ring";
+    ring.style.setProperty("--size", `${Math.round(w.size * jitter)}px`);
+    ring.style.setProperty("--peak", w.peak);
+    ring.style.animationDuration = `${w.dur}ms`;
+    ring.style.animationDelay = `${w.delay}ms`;
+    ripple.appendChild(ring);
+    longest = Math.max(longest, w.dur + w.delay);
+  });
+
+  document.body.appendChild(ripple);
+  setTimeout(() => ripple.remove(), longest + 50);
 });
 
 // ===================== PROJECT LIGHTBOX =====================
@@ -801,7 +817,7 @@ if (lightbox && lightboxImg) {
 
 // ===================== 3D TILT PROJECT CARDS =====================
 
-const projectCards = document.querySelectorAll(".project-card, .exp-card");
+const projectCards = reduceMotion ? [] : document.querySelectorAll(".project-card, .exp-card");
 
 projectCards.forEach((card) => {
   // Add Glare Element dynamically
@@ -809,42 +825,83 @@ projectCards.forEach((card) => {
   glare.classList.add("card-glare");
   card.appendChild(glare);
 
-  card.addEventListener("mousemove", (e) => {
-    const rect = card.getBoundingClientRect();
+  // The card's flat (untilted) box, measured once when the pointer arrives.
+  // Measuring the card while it is tilted gives a different box every frame,
+  // which made the angle wobble; and a tilted card can slide out from under
+  // the pointer, firing mouseleave -> flat -> mouseenter -> tilt (flicker).
+  let rect = null;
+
+  const inside = (e) =>
+    rect && e.clientX >= rect.left && e.clientX <= rect.right &&
+    e.clientY >= rect.top && e.clientY <= rect.bottom;
+
+  const tilt = (e) => {
+    if (!rect) rect = card.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
-    
-    // Calculate rotation (max +/- 10 degrees)
     const centerX = rect.width / 2;
     const centerY = rect.height / 2;
-    
-    // Invert X for rotationY because moving mouse right (positive X) should rotate card right (positive Y rotation is confusing, check standard tilt)
-    // Actually: Mouse Right -> Rotate Y Positive (Right side goes back/away)
-    // Mouse Top -> Rotate X Positive (Top goes back/away)
-    
-    const rotateY = ((x - centerX) / centerX) * 8; // Max 8deg
-    const rotateX = ((centerY - y) / centerY) * 8; // Max 8deg, inverted Y for natural tilt
-    
-    // Glare movement
+
+    // Wide cards get a gentler tilt so their far edge doesn't swing too far
+    const maxDeg = Math.max(3, Math.min(8, 8 * 700 / rect.width));
+    const rotateY = ((x - centerX) / centerX) * maxDeg; // mouse right -> right side goes back
+    const rotateX = ((centerY - y) / centerY) * maxDeg; // mouse top -> top goes back
+
     const glareX = (x / rect.width) * 100;
     const glareY = (y / rect.height) * 100;
-    
-    // Apply Transform
+
     // scale(1.02) gives it a slight lift
     card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(1.02)`;
     glare.style.background = `radial-gradient(circle at ${glareX}% ${glareY}%, rgba(255, 255, 255, 0.3), transparent 80%)`;
+    glare.style.opacity = "1";
+  };
+
+  const reset = () => {
+    rect = null;
+    card.style.transform = "perspective(1000px) rotateX(0) rotateY(0) scale(1)";
+    glare.style.opacity = "0";
+    document.removeEventListener("mousemove", watch);
+    window.removeEventListener("scroll", reset);
+  };
+
+  // After a "false" mouseleave, keep following the pointer until it really
+  // exits the card's flat box.
+  function watch(e) {
+    if (inside(e)) tilt(e);
+    else reset();
+  }
+
+  card.addEventListener("mouseenter", () => {
+    document.removeEventListener("mousemove", watch); // back on the card itself
+    if (rect) return; // returning from a false mouseleave: keep the flat box
+    rect = card.getBoundingClientRect();
+    window.addEventListener("scroll", reset, { passive: true, once: true });
   });
 
-  card.addEventListener("mouseleave", () => {
-    // Reset
-    card.style.transform = "perspective(1000px) rotateX(0) rotateY(0) scale(1)";
-    glare.style.opacity = "0"; // Ensure glare fades out
-  });
-  
-  card.addEventListener("mouseenter", () => {
-    glare.style.opacity = "1";
+  card.addEventListener("mousemove", tilt);
+
+  card.addEventListener("mouseleave", (e) => {
+    if (inside(e)) {
+      document.addEventListener("mousemove", watch);
+    } else {
+      reset();
+    }
   });
 });
+
+// ===================== PROJECT IMAGE PARALLAX =====================
+// Each screenshot drifts a little inside its frame while the card scrolls by.
+// Uses the CSS `translate` property (via --py) so it doesn't clash with the
+// hover zoom and 3D tilt, which use `transform`.
+if (!reduceMotion) {
+  document.querySelectorAll(".project-image img").forEach((img) => {
+    gsap.fromTo(img, { "--py": "-14px" }, {
+      "--py": "14px",
+      ease: "none",
+      scrollTrigger: { trigger: img.closest(".project-card"), start: "top bottom", end: "bottom top", scrub: true },
+    });
+  });
+}
 
 // ===================== ACTIVE SCROLL SPY =====================
 
@@ -879,7 +936,7 @@ sections.forEach((section) => {
 
 // ===================== MAGNETIC BUTTONS =====================
 
-const magneticButtons = document.querySelectorAll(".btn, .social-btn, .nav-cta, .hero-download-btn");
+const magneticButtons = reduceMotion ? [] : document.querySelectorAll(".btn, .social-btn, .nav-cta, .hero-download-btn");
 
 magneticButtons.forEach((btn) => {
   btn.addEventListener("mousemove", (e) => {
@@ -930,18 +987,6 @@ progressBars.forEach((bar) => {
 
 // ===================== SERVICES ANIMATION =====================
 
-ScrollTrigger.batch(".service-card", {
-  start: "top 90%",
-  once: true,
-  onEnter: batch => gsap.to(batch, {
-    opacity: 1,
-    y: 0,
-    duration: 0.6,
-    stagger: 0.2,
-    ease: "power2.out"
-  })
-});
-
 // Service Card Hover Effect (GSAP to handle transform conflict)
 document.querySelectorAll(".service-card").forEach(card => {
   card.addEventListener("mouseenter", () => {
@@ -963,17 +1008,53 @@ document.querySelectorAll(".service-card").forEach(card => {
 });
 });
 
-// ===================== CONTACT FORM SUBMISSION (EmailJS) =====================
+// ===================== CONTACT FORM SUBMISSION =====================
+// Posts to the site's own /api/contact function, which emails the message
+// through Resend (see api/contact.js).
 
-(function () {
-  emailjs.init("XtmYZiZcVYhLtBoud"); // Public Key
-})();
+function sendContactMessage(form) {
+  return fetch("/api/contact", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      name: form.from_name.value,
+      email: form.from_email.value,
+      message: form.message.value,
+      website: form.website ? form.website.value : "", // spam trap, empty for people
+    }),
+  }).then(
+    async (res) => {
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `Server error (${res.status}).`);
+      return data;
+    },
+    () => { throw new Error("Couldn't reach the mail server. Check your connection."); }
+  );
+}
 
 const contactForm = document.getElementById("contact-form");
 const submitBtn = document.querySelector(".submit-btn");
+const sqlLog = document.getElementById("sql-log");
+
+// Types a line into the terminal log, one character at a time
+function typeLogLine(text, type = "") {
+  return new Promise((resolve) => {
+    if (!sqlLog) return resolve();
+    const line = document.createElement("div");
+    line.className = `sql-log-line ${type}`;
+    sqlLog.appendChild(line);
+    if (reduceMotion) { line.textContent = text; return resolve(); }
+    let i = 0;
+    const timer = setInterval(() => {
+      line.textContent = text.slice(0, ++i);
+      if (i >= text.length) { clearInterval(timer); resolve(); }
+    }, 16);
+  });
+}
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
 if (contactForm && submitBtn) {
-  const originalText = submitBtn.innerText; 
+  const originalHTML = submitBtn.innerHTML; // keeps the styled prompt span
 
   contactForm.addEventListener("submit", function (e) {
     e.preventDefault();
@@ -984,11 +1065,25 @@ if (contactForm && submitBtn) {
     submitBtn.classList.remove("success-state"); // ensure clean slate
     submitBtn.disabled = true;
 
-    emailjs.sendForm(
-      "devansh_contact",  
-      "contact_devansh",  
-      this
-    )
+    // Terminal-style progress while the message sends (runs alongside the request)
+    const chars = (this.message && this.message.value.length) || 0;
+    if (sqlLog) sqlLog.innerHTML = "";
+    const progress = (async () => {
+      await typeLogLine("→ resolving mail server ............ ok");
+      await pause(120);
+      await typeLogLine(`→ packing payload (${chars} chars) ...... ok`);
+      await pause(120);
+      await typeLogLine("→ transmitting ......................");
+    })();
+
+    const sending = sendContactMessage(this);
+    // Show the outcome only after the progress lines have finished typing
+    sending.then(
+      () => progress.then(() => typeLogLine("✓ 200 OK, message delivered. Devansh will get back to you soon.", "ok")),
+      (err) => progress.then(() => typeLogLine(`✗ ${err.message} You can also email devanshrahatal@gmail.com.`, "err"))
+    );
+
+    Promise.all([sending, progress])
     .then(() => {
         // Success UI
         submitBtn.classList.remove("sending");
@@ -1004,20 +1099,20 @@ if (contactForm && submitBtn) {
         
         // Reset button after 3 seconds
         setTimeout(() => {
-          submitBtn.innerText = originalText;
+          submitBtn.innerHTML = originalHTML;
           submitBtn.classList.remove("success-state");
           submitBtn.disabled = false;
         }, 3500);
     })
     .catch((error) => {
         // Error UI
-        console.error("EmailJS Error:", error);
+        console.error("Contact form:", error);
         submitBtn.classList.remove("sending");
         submitBtn.innerText = "Failed. Try Again.";
         submitBtn.style.background = "#ef4444"; // Keep inline for error red
         
         setTimeout(() => {
-          submitBtn.innerText = originalText;
+          submitBtn.innerHTML = originalHTML;
           submitBtn.style.background = "";
           submitBtn.disabled = false;
         }, 3000);
@@ -1026,7 +1121,7 @@ if (contactForm && submitBtn) {
 }
 
 // ===================== GLITCH TEXT REVEAL =====================
-const glitchHeadings = document.querySelectorAll("[data-glitch]");
+const glitchHeadings = reduceMotion ? [] : document.querySelectorAll("[data-glitch]");
 
 glitchHeadings.forEach(heading => {
   const originalText = heading.dataset.glitch;
@@ -1038,6 +1133,7 @@ glitchHeadings.forEach(heading => {
   ScrollTrigger.create({
     trigger: heading,
     start: "top 85%",
+    once: true, // scramble the first time only, not on every scroll past
     onEnter: () => {
       let iterations = 0;
       const interval = setInterval(() => {
@@ -1206,11 +1302,14 @@ setTimeout(() => { ScrollTrigger.refresh(); }, 500);
 // ===================== ANIMATED STAT COUNTERS =====================
 
 document.querySelectorAll(".stat-value[data-target]").forEach(statEl => {
-  const target = parseInt(statEl.getAttribute("data-target"), 10);
+  const target = parseFloat(statEl.getAttribute("data-target"));
+  const decimals = parseInt(statEl.getAttribute("data-decimals") || "0", 10);
   const suffix = statEl.getAttribute("data-suffix") || "";
-  
+  const format = (v) => v.toFixed(decimals) + suffix; // 9.15 counts 0.00 -> 9.15
+
   // Set initial text to full value by default
-  statEl.textContent = target + suffix;
+  statEl.textContent = format(target);
+  if (reduceMotion) return; // just show the final number
   
   ScrollTrigger.create({
     trigger: statEl,
@@ -1225,7 +1324,7 @@ document.querySelectorAll(".stat-value[data-target]").forEach(statEl => {
           duration: 1.8,
           ease: "power2.out",
           onUpdate: () => {
-            statEl.textContent = Math.round(counter.val) + suffix;
+            statEl.textContent = format(counter.val);
           }
         }
       );
@@ -1233,40 +1332,64 @@ document.querySelectorAll(".stat-value[data-target]").forEach(statEl => {
   });
 });
 
-// ================= CERTIFICATE MARQUEE TOUCH SWIPE =================
+// ================= CERTIFICATE MARQUEE: DRAG (mouse + touch) =================
+// Hovering pauses the strip (CSS). Dragging moves it by hand; on release it
+// carries on scrolling from where it was left instead of jumping back.
 const certMarquee = document.getElementById("certificates-marquee");
 const certTrack = document.getElementById("certificates-track");
 
-if (certMarquee && certTrack) {
-  let isDragging = false;
+if (certMarquee && certTrack && !reduceMotion) {
+  const DURATION_S = 40; // must match the .certificates-track animation
+  let dragging = false;
+  let moved = false;
   let startX = 0;
-  let currentTranslate = 0;
+  let startOffset = 0;
+  let offset = 0;
 
-  certMarquee.addEventListener("touchstart", (e) => {
-    isDragging = true;
-    startX = e.touches[0].clientX;
-    certTrack.style.animationPlayState = "paused";
-    // Get current computed translateX from the animation
-    const style = window.getComputedStyle(certTrack);
-    const matrix = new DOMMatrix(style.transform);
-    currentTranslate = matrix.m41;
-    certTrack.style.transform = `translateX(${currentTranslate}px)`;
-  }, { passive: true });
+  const loopWidth = () => certTrack.scrollWidth / 2; // the track holds two copies
+  const wrap = (x) => { const w = loopWidth(); return -((((-x) % w) + w) % w); }; // keep in (-w, 0]
 
-  certMarquee.addEventListener("touchmove", (e) => {
-    if (!isDragging) return;
-    const diff = e.touches[0].clientX - startX;
-    certTrack.style.transform = `translateX(${currentTranslate + diff}px)`;
-  }, { passive: true });
+  const onMove = (e) => {
+    if (!dragging) return;
+    const dx = e.clientX - startX;
+    if (Math.abs(dx) > 5) moved = true;
+    offset = wrap(startOffset + dx);
+    certTrack.style.transform = `translateX(${offset}px)`;
+  };
 
-  certMarquee.addEventListener("touchend", () => {
-    isDragging = false;
-    // Resume animation after a short delay
-    setTimeout(() => {
-      certTrack.style.transform = "";
-      certTrack.style.animationPlayState = "running";
-    }, 1500);
+  const onUp = () => {
+    if (!dragging) return;
+    dragging = false;
+    window.removeEventListener("pointermove", onMove);
+    window.removeEventListener("pointerup", onUp);
+    window.removeEventListener("pointercancel", onUp);
+    // Restart the CSS animation at the matching point of its loop
+    const progress = -offset / loopWidth();
+    certTrack.style.transform = "";
+    certTrack.style.animation = "";
+    certTrack.style.animationDelay = `${-progress * DURATION_S}s`;
+    certMarquee.classList.remove("dragging");
+  };
+
+  certMarquee.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    dragging = true;
+    moved = false;
+    startX = e.clientX;
+    startOffset = offset = new DOMMatrix(getComputedStyle(certTrack).transform).m41;
+    certTrack.style.animation = "none";
+    certTrack.style.transform = `translateX(${offset}px)`;
+    certMarquee.classList.add("dragging");
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
   });
+
+  // A drag shouldn't also open the certificate it started on
+  certMarquee.addEventListener("click", (e) => {
+    if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; }
+  }, true);
+  certMarquee.addEventListener("dragstart", (e) => e.preventDefault());
 }
 
 // ===================== RADAR HOVER / TOUCH DETAIL POPUPS =====================
@@ -1366,61 +1489,6 @@ if (radarPopup && chartContainer) {
   });
 }
 
-// ===================== SECTION REVEAL ANIMATIONS =====================
-
-const revealSections = document.querySelectorAll(
-  ".services-section, .skills-section, .certificates-section, .experience-section, .education-section, .dashboard-section"
-);
-
-revealSections.forEach(section => {
-  section.classList.add("reveal-section");
-});
-
-const revealObserver = new IntersectionObserver((entries) => {
-  entries.forEach(entry => {
-    if (entry.isIntersecting) {
-      entry.target.classList.add("revealed");
-    }
-  });
-}, {
-  root: null,
-  rootMargin: "0px",
-  threshold: 0.08
-});
-
-revealSections.forEach(section => {
-  revealObserver.observe(section);
-});
-
-
-// ===================== MOBILE PERFORMANCE: REDUCE PARTICLES =====================
-
-// Reduce particle count on mobile for better performance
-if (window.innerWidth <= 768) {
-  // The particle system is already initialized, so we reduce dynamically
-  // by trimming the particles array if it exists
-  if (typeof particles !== 'undefined' && particles.length > 25) {
-    particles.length = 25;
-  }
-}
-
-// ===================== LIVE SYSTEM STATUS BAR =====================
-
-const sqlLatency = document.getElementById("sql-latency");
-const sqlMemory = document.getElementById("sql-memory");
-
-if (sqlLatency && sqlMemory) {
-  setInterval(() => {
-    // Generate random database latency (10ms to 24ms)
-    const randomLatency = Math.floor(Math.random() * 15) + 10;
-    sqlLatency.textContent = `${randomLatency}ms`;
-
-    // Generate random memory utilization (38% to 45%)
-    const randomMemory = Math.floor(Math.random() * 8) + 38;
-    sqlMemory.textContent = `${randomMemory}%`;
-  }, 3000);
-}
-
 // ===================== RESUME PREVIEW POPUP =====================
 
 const resumeOverlay = document.getElementById("resumePreviewOverlay");
@@ -1454,7 +1522,7 @@ function closeResumePreview() {
 if (resumeOverlay) {
   const preloaderEl = document.getElementById("preloader");
 
-  if (preloaderEl) {
+  if (preloaderEl && !preloaderEl.classList.contains("hidden")) {
     // Use MutationObserver to detect when preloader gets the "hidden" class
     const observer = new MutationObserver((mutations) => {
       mutations.forEach((mutation) => {
@@ -1547,6 +1615,46 @@ function initAIChatbot() {
       }, 3500);
     }
   }, 10000);
+
+  // Electric sparks: every 0.9-2.6s a small burst shoots out from a random
+  // point on the pill's border (the streak and flashes are pure CSS).
+  if (!reduceMotion) {
+    const spawnSparkBurst = () => {
+      const w = toggleBtn.offsetWidth;
+      const h = toggleBtn.offsetHeight;
+      const r = h / 2;
+      // Pick a point on the stadium-shaped outline and its outward direction
+      let x, y, nx, ny;
+      const straight = w - h;
+      const pick = Math.random() * (2 * straight + 2 * Math.PI * r);
+      if (pick < straight) { x = r + pick; y = 0; nx = 0; ny = -1; }
+      else if (pick < 2 * straight) { x = r + (pick - straight); y = h; nx = 0; ny = 1; }
+      else {
+        const a = Math.random() * Math.PI - Math.PI / 2; // half circle
+        const right = Math.random() < 0.5;
+        nx = right ? Math.cos(a) : -Math.cos(a);
+        ny = Math.sin(a);
+        x = (right ? w - r : r) + nx * r;
+        y = r + ny * r;
+      }
+      const base = Math.atan2(nx, -ny) * 180 / Math.PI; // rotation that points "up" along the normal
+      for (let i = 0; i < 4; i++) {
+        const s = document.createElement("span");
+        s.className = "bot-spark";
+        s.style.left = `${x - 1}px`;
+        s.style.top = `${y - 12}px`;
+        s.style.setProperty("--spark-rot", `${base + (Math.random() * 60 - 30)}deg`);
+        s.style.animationDelay = `${i * 40}ms`;
+        toggleBtn.appendChild(s);
+        s.addEventListener("animationend", () => s.remove());
+      }
+    };
+    const loopSparks = () => {
+      if (!document.hidden) spawnSparkBurst();
+      setTimeout(loopSparks, 900 + Math.random() * 1700);
+    };
+    setTimeout(loopSparks, 1500);
+  }
 
   // Toggle chat modal
   toggleBtn.addEventListener("click", () => {
@@ -1644,6 +1752,24 @@ function initAIChatbot() {
   function generateAIResponse(q) {
     const query = q.toLowerCase();
 
+    // Experience is checked first so "Work Experience" isn't caught by the
+    // generic "work" keyword in Projects below.
+    if (query.includes("experience") || query.includes("job") || query.includes("intern") || query.includes("trainee") || query.includes("lecturer") || query.includes("role") || query.includes("gdg") || query.includes("worked")) {
+      return {
+        html: `
+          <strong>Devansh's Professional Experience (3 Roles)</strong>:
+          <ul>
+            <li><strong>Data Analyst Trainee</strong> @ LinuxWorld Informatics (Jun 2026 – Jul 2026).</li>
+            <li><strong>Lecturer Intern (System Programming)</strong> @ ITM SLS Baroda University (Jun 2025 – Nov 2025).</li>
+            <li><strong>Web Tech Coordinator</strong> @ GDG on Campus ITMBU (Aug 2024 – May 2025).</li>
+          </ul>
+          <div class="ai-btn-group">
+            <a href="#experience" class="ai-action-btn">View Experience Timeline</a>
+          </div>
+        `
+      };
+    }
+
     // 1. Projects
     if (query.includes("project") || query.includes("work") || query.includes("readmit") || query.includes("driveguard") || query.includes("zomato") || query.includes("build")) {
       return {
@@ -1708,24 +1834,7 @@ function initAIChatbot() {
             <li><strong>Deployment</strong>: FastAPI, Docker, Git, RESTful APIs.</li>
           </ul>
           <div class="ai-btn-group">
-            <a href="#skills" class="ai-action-btn">View Skill Analytics</a>
-          </div>
-        `
-      };
-    }
-
-    // 5. Experience & Work History
-    if (query.includes("experience") || query.includes("job") || query.includes("intern") || query.includes("role") || query.includes("linuxworld") || query.includes("gdg")) {
-      return {
-        html: `
-          <strong>Devansh's Professional Experience (3 Roles)</strong>:
-          <ul>
-            <li><strong>Data Analyst Trainee</strong> @ LinuxWorld Informatics (Jun 2026 – Jul 2026).</li>
-            <li><strong>Lecturer Intern (System Programming)</strong> @ ITM SLS Baroda University (Jun 2025 – Nov 2025).</li>
-            <li><strong>Web Tech Coordinator</strong> @ GDG on Campus ITMBU (Aug 2024 – May 2025).</li>
-          </ul>
-          <div class="ai-btn-group">
-            <a href="#experience" class="ai-action-btn">View Experience Timeline</a>
+            <a href="#skills" class="ai-action-btn">View Skills</a>
           </div>
         `
       };
