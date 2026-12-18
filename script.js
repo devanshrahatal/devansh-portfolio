@@ -6,6 +6,20 @@ gsap.registerPlugin(ScrollTrigger);
 // particles, ripples, scrambles, tilts or typewriter.
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+// ================= SMOOTH SCROLLING (Lenis) =================
+// Gently eased wheel scrolling. Touch scrolling stays native. Skipped for
+// reduced motion, or if the library didn't load (the site works without it).
+let lenis = null;
+if (!reduceMotion && window.Lenis) {
+  lenis = new Lenis({ lerp: 0.1, smoothWheel: true, anchors: true });
+  lenis.on("scroll", ScrollTrigger.update);
+  gsap.ticker.add((time) => lenis.raf(time * 1000));
+  gsap.ticker.lagSmoothing(0);
+  // Whenever something locks the page (preloader, image viewer, popups), pause it
+  const syncLock = () => (document.body.style.overflow === "hidden" ? lenis.stop() : lenis.start());
+  new MutationObserver(syncLock).observe(document.body, { attributes: true, attributeFilter: ["style"] });
+}
+
 const footerYear = document.getElementById("footer-year");
 if (footerYear) footerYear.textContent = new Date().getFullYear();
 
@@ -195,22 +209,23 @@ if (skipPreloader) finishPreloader();
 
 // =============== Ambient Loops (badge float, photo float, glow pulse) ===============
 
+const heroLoops = [];
 if (!reduceMotion) {
-  gsap.to(".floating-badge", {
+  heroLoops.push(gsap.to(".floating-badge", {
     y: 8,
     repeat: -1,
     yoyo: true,
     ease: "power1.inOut",
     duration: 1.5,
-  });
+  }));
 
-  gsap.to(".hero-image-wrapper", {
+  heroLoops.push(gsap.to(".hero-image-wrapper", {
     y: -12,
     repeat: -1,
     yoyo: true,
     ease: "sine.inOut",
     duration: 3,
-  });
+  }));
 
   gsap.to(".bg-blur-1", {
     opacity: 0.9,
@@ -230,6 +245,16 @@ if (!reduceMotion) {
     ease: "sine.inOut",
   });
 }
+
+// Pause looping animations while their area is off-screen: calmer page, less
+// battery. CSS animations inside get paused by the .is-offscreen class.
+const offscreenWatch = new IntersectionObserver((entries) => {
+  entries.forEach((entry) => {
+    entry.target.classList.toggle("is-offscreen", !entry.isIntersecting);
+    if (entry.target.classList.contains("hero")) heroLoops.forEach((t) => (entry.isIntersecting ? t.resume() : t.pause()));
+  });
+}, { rootMargin: "120px 0px" });
+document.querySelectorAll(".hero, .tech-marquee, #certificates-marquee, .dashboard-section").forEach((el) => offscreenWatch.observe(el));
 
 // =============== Hover Depth effect for hero card ===============
 
@@ -311,8 +336,27 @@ function revealOnScroll(selector) {
   });
 }
 
+// Section headings: the words slide up from behind a line, then a short red
+// underline draws in (a calmer replacement for the old scramble effect).
+document.querySelectorAll(".section-title").forEach((title) => {
+  title.innerHTML = `<span class="title-mask"><span class="title-inner">${title.innerHTML}</span></span>`;
+});
+if (reduceMotion) {
+  document.querySelectorAll(".section-title").forEach((t) => t.classList.add("is-in"));
+} else {
+  gsap.set(".title-inner", { yPercent: 110 });
+  ScrollTrigger.batch(".section-title", {
+    start: "top 88%",
+    once: true,
+    onEnter: (batch) => batch.forEach((title) => {
+      gsap.to(title.querySelector(".title-inner"), { yPercent: 0, duration: 0.9, ease: "power4.out" });
+      title.classList.add("is-in");
+    }),
+  });
+}
+
 [
-  ".section-title, .dashboard-subtitle, .education-subtitle, .services-subtitle, .projects-subtitle, .skills-subtitle, .experience-subtitle, .certificates-subtitle, .contact-subtitle",
+  ".dashboard-subtitle, .education-subtitle, .services-subtitle, .projects-subtitle, .skills-subtitle, .experience-subtitle, .certificates-subtitle, .contact-subtitle",
   ".about-left, .about-right",
   ".highlight-card",
   ".dashboard-card",
@@ -382,7 +426,8 @@ if (topBtn) {
 
   topBtn.addEventListener("click", () => {
     topBtn.classList.add("launching");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (lenis) lenis.scrollTo(0);
+    else window.scrollTo({ top: 0, behavior: "smooth" });
     setTimeout(() => {
       topBtn.classList.remove("launching");
     }, 700);
@@ -456,13 +501,35 @@ if (cursorDot && cursorRing && reduceMotion) {
     cursorDot.style.top = `${mouseY}px`;
   });
 
-  // Smooth ring animation loop
+  // Contextual label: over some areas the ring grows and says what you can do
+  const cursorLabel = document.createElement("div");
+  cursorLabel.className = "cursor-label";
+  cursorLabel.setAttribute("aria-hidden", "true");
+  document.body.appendChild(cursorLabel);
+  const CURSOR_LABELS = [
+    [".certificates-marquee", "Drag"],
+    [".project-image img", "Zoom"],
+  ];
+  let labelled = false;
+  document.addEventListener("mouseover", (e) => {
+    const hit = CURSOR_LABELS.find(([sel]) => e.target.closest && e.target.closest(sel));
+    labelled = !!hit;
+    if (hit) cursorLabel.textContent = hit[1];
+    cursorLabel.classList.toggle("show", labelled);
+    cursorRing.classList.toggle("has-label", labelled);
+  });
+  document.documentElement.classList.add("has-custom-cursor");
+
+  // Smooth ring animation loop (follows closer while it's acting as the pointer)
   function animateRing() {
-    ringX += (mouseX - ringX) * ringSpeed;
-    ringY += (mouseY - ringY) * ringSpeed;
+    const speed = labelled ? 0.35 : ringSpeed;
+    ringX += (mouseX - ringX) * speed;
+    ringY += (mouseY - ringY) * speed;
 
     cursorRing.style.left = `${ringX}px`;
     cursorRing.style.top = `${ringY}px`;
+    cursorLabel.style.left = `${ringX}px`;
+    cursorLabel.style.top = `${ringY}px`;
 
     requestAnimationFrame(animateRing);
   }
@@ -508,6 +575,8 @@ if (cursorDot && cursorRing && reduceMotion) {
   if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
     cursorDot.style.display = "none";
     cursorRing.style.display = "none";
+    cursorLabel.style.display = "none";
+    document.documentElement.classList.remove("has-custom-cursor");
   }
 }
 
@@ -793,7 +862,10 @@ const RIPPLE_WAVES = [
   { size: 120, dur: 1300, delay: 300, peak: 0.45 },
 ];
 
+// Only on empty space: buttons, links, cards and fields have their own feedback
+const NO_RIPPLE = "a, button, input, textarea, select, label, img, .project-card, .service-card, .exp-card, .certificates-marquee, .skill-header, .skill-card, .highlight-card, .contact-card, .ai-chat-widget, .ai-chat-window, .lightbox, .resume-preview-overlay, .mobile-nav, .navbar";
 if (!reduceMotion) window.addEventListener("click", (e) => {
+  if (e.target.closest && e.target.closest(NO_RIPPLE)) return;
   const ripple = document.createElement("div");
   ripple.className = "ripple";
   ripple.style.left = `${e.clientX}px`;
@@ -900,8 +972,14 @@ projectCards.forEach((card) => {
     const glareX = (x / rect.width) * 100;
     const glareY = (y / rect.height) * 100;
 
-    // scale(1.02) gives it a slight lift
-    card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(1.02)`;
+    // Browsers stop hit-testing the half of a card that tilts *behind* the page,
+    // so the screenshot stopped responding to hover and clicks. Lift the whole
+    // card toward the viewer by more than its edges can swing back, and shrink
+    // it by the same amount so it still shows at a steady 1.02x.
+    const rad = (maxDeg * Math.PI) / 180;
+    const lift = Math.ceil(centerX * Math.sin(rad) + centerY * Math.sin(rad)) + 2;
+    const scale = (1.02 * (1000 - lift)) / 1000;
+    card.style.transform = `perspective(1000px) translateZ(${lift}px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(${scale})`;
     glare.style.background = `radial-gradient(circle at ${glareX}% ${glareY}%, rgba(255, 255, 255, 0.3), transparent 80%)`;
     glare.style.opacity = "1";
   };
@@ -953,6 +1031,23 @@ if (!reduceMotion) {
   });
 }
 
+// ===================== PROJECT HOVER: SCAN LINE + STATS =====================
+// Hovering a project sweeps a red scan line over the screenshot and counts up
+// its headline numbers (CSS handles the sweep and slide-in).
+function countUp(el) {
+  const target = parseFloat(el.dataset.count);
+  const decimals = parseInt(el.dataset.decimals || "0", 10);
+  const prefix = el.dataset.prefix || "";
+  const suffix = el.dataset.suffix || "";
+  const show = (v) => { el.textContent = prefix + (decimals ? v.toFixed(decimals) : Math.round(v).toLocaleString("en-US")) + suffix; };
+  if (reduceMotion) return show(target);
+  const n = { v: 0 };
+  gsap.to(n, { v: target, duration: 0.9, ease: "power2.out", onUpdate: () => show(n.v), overwrite: true });
+}
+document.querySelectorAll(".project-card").forEach((card) => {
+  card.addEventListener("mouseenter", () => card.querySelectorAll(".project-stats b[data-count]").forEach(countUp));
+});
+
 // ===================== ACTIVE SCROLL SPY =====================
 
 const sections = document.querySelectorAll("section");
@@ -964,25 +1059,62 @@ const observerOptions = {
   threshold: 0
 };
 
+// A soft red pill glides to the active menu item
+const navPill = document.querySelector(".nav-links .nav-pill");
+function moveNavPill() {
+  if (!navPill) return;
+  const link = document.querySelector(".nav-links a.active");
+  if (!link) { navPill.style.opacity = "0"; return; }
+  navPill.style.opacity = "1";
+  navPill.style.width = `${link.offsetWidth + 22}px`;
+  navPill.style.transform = `translateX(${link.offsetLeft - 11}px)`;
+}
+
+function setActiveNav(id) {
+  navItems.forEach((link) => link.classList.toggle("active", !!id && link.getAttribute("href") === `#${id}`));
+  moveNavPill();
+}
+
 const observer = new IntersectionObserver((entries) => {
   entries.forEach((entry) => {
-    if (entry.isIntersecting) {
-      const id = entry.target.getAttribute("id");
-      
-      // Remove active from all
-      navItems.forEach(link => {
-        link.classList.remove("active");
-        if (link.getAttribute("href") === `#${id}`) {
-          link.classList.add("active");
-        }
-      });
-    }
+    if (entry.isIntersecting) setActiveNav(entry.target.getAttribute("id"));
   });
 }, observerOptions);
+
+// Back at the top (hero) nothing is highlighted
+const firstSection = document.getElementById("about");
+window.addEventListener("scroll", () => {
+  if (firstSection && window.scrollY < firstSection.offsetTop - window.innerHeight * 0.5) setActiveNav(null);
+}, { passive: true });
+window.addEventListener("resize", moveNavPill);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(moveNavPill);
 
 sections.forEach((section) => {
   observer.observe(section);
 });
+
+// ===================== BACKGROUND COLOUR JOURNEY =====================
+// The two big background glows shift colour gently from section to section.
+const GLOW_BY_SECTION = {
+  top: ["#E21C34", "#500B28"],
+  about: ["#b3122b", "#3b0a24"],
+  dashboard: ["#8a1230", "#1e293b"],
+  education: ["#8a1230", "#1e2a4a"],
+  services: ["#a3162e", "#2a0f3a"],
+  projects: ["#7a1430", "#12306a"],
+  skills: ["#b3122b", "#1e293b"],
+  experience: ["#8a1230", "#3b0a24"],
+  certificates: ["#a3162e", "#1e2a4a"],
+  contact: ["#E21C34", "#500B28"],
+};
+if (!reduceMotion) {
+  Object.entries(GLOW_BY_SECTION).forEach(([id, [a, b]]) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const shift = () => gsap.to(document.documentElement, { "--glow-1": a, "--glow-2": b, duration: 1.4, ease: "sine.inOut", overwrite: "auto" });
+    ScrollTrigger.create({ trigger: el, start: "top 55%", end: "bottom 55%", onEnter: shift, onEnterBack: shift });
+  });
+}
 
 // ===================== MAGNETIC BUTTONS =====================
 
@@ -1021,6 +1153,7 @@ progressBars.forEach((bar) => {
   
   // Set width immediately for safety
   bar.style.width = targetWidth;
+  if (reduceMotion) return;
 
   ScrollTrigger.create({
     trigger: bar,
@@ -1398,24 +1531,39 @@ function drawRadar(progressVal) {
 // Initial draw (Full scale)
 drawRadar(1);
 
-// Animate radar chart on scroll — expand from center on first view
+// Radar draws itself on first view: grid rings and axes trace in, the skill
+// shape grows from the centre, then the points pop in one by one.
 if (document.getElementById("radar-chart")) {
-  // Reset to small, then animate to full on scroll enter
+  const radarSvg = document.getElementById("radar-chart");
+  const gridParts = radarSvg.querySelectorAll(".radar-grid, .radar-axis");
+  if (!reduceMotion) {
+    gridParts.forEach((el) => el.setAttribute("pathLength", "1"));
+    gsap.set(gridParts, { strokeDasharray: 1, strokeDashoffset: 1 });
+    gsap.set("#radar-data, .radar-inner-glow", { opacity: 0 });
+    gsap.set(".radar-label", { opacity: 0, y: 6 });
+    drawRadar(0.05);
+  }
   ScrollTrigger.create({
     trigger: "#radar-chart",
-    start: "top 95%",
+    start: "top 85%",
     once: true,
     onEnter: () => {
-      radarProgress.val = 0.15;
-      drawRadar(0.15);
-      gsap.to(radarProgress, {
-        val: 1,
-        duration: 1.4,
-        ease: "power2.out",
-        onUpdate: () => {
-          drawRadar(radarProgress.val);
-        }
-      });
+      if (reduceMotion) return;
+      const tlRadar = gsap.timeline();
+      tlRadar
+        .to(gridParts, { strokeDashoffset: 0, duration: 0.9, stagger: 0.06, ease: "power2.inOut" })
+        .to("#radar-data, .radar-inner-glow", { opacity: 1, duration: 0.3 }, "-=0.3")
+        .to(radarProgress, {
+          val: 1,
+          duration: 1.2,
+          ease: "power3.out",
+          onStart: () => { radarProgress.val = 0.05; },
+          onUpdate: () => drawRadar(radarProgress.val),
+          onComplete: () => {
+            gsap.from("#radar-dots circle", { attr: { r: 0 }, duration: 0.45, stagger: 0.08, ease: "back.out(3)" });
+          },
+        }, "<")
+        .to(".radar-label", { opacity: 1, y: 0, duration: 0.4, stagger: 0.07, ease: "power2.out" }, "-=0.8");
     }
   });
 
@@ -1651,6 +1799,76 @@ if (radarPopup && chartContainer) {
   });
 }
 
+// ===================== GOOEY MORPH (chat + resume pop-ups) =====================
+// A liquid blob stretches from one box (a button) to another (a window), with a
+// few droplets flying alongside. An SVG "goo" filter (blur, then sharpen the
+// edges) melts them into one amoeba-like shape. The real window fades in on top
+// at the end; closing plays it the other way, back into the button.
+function ensureGooFilter() {
+  if (document.getElementById("goo-filter")) return;
+  const holder = document.createElement("div");
+  holder.innerHTML = `<svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs>
+    <filter id="goo-filter" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="9" result="blur"/>
+      <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -10"/>
+    </filter></defs></svg>`;
+  document.body.appendChild(holder.firstElementChild);
+}
+
+function gooMorph(fromRect, toRect, { opening = true, zIndex = 2000, color = "#111a2e", accent = "#E21C34" } = {}) {
+  if (reduceMotion) return Promise.resolve();
+  ensureGooFilter();
+  return new Promise((resolve) => {
+    // Draw only inside the area both boxes cover (keeps the filter cheap)
+    const pad = 70;
+    const L = Math.min(fromRect.left, toRect.left) - pad;
+    const T = Math.min(fromRect.top, toRect.top) - pad;
+    const W = Math.max(fromRect.right, toRect.right) + pad - L;
+    const H = Math.max(fromRect.bottom, toRect.bottom) + pad - T;
+    const layer = document.createElement("div");
+    layer.className = "goo-layer";
+    Object.assign(layer.style, { left: `${L}px`, top: `${T}px`, width: `${W}px`, height: `${H}px`, zIndex });
+    document.body.appendChild(layer);
+
+    const box = (r) => ({ left: r.left - L, top: r.top - T, width: r.width, height: r.height });
+    const small = box(opening ? fromRect : toRect); // the button
+    const big = box(opening ? toRect : fromRect);   // the window
+    const blob = (styles) => { const d = document.createElement("div"); d.className = "goo-blob"; Object.assign(d.style, styles); layer.appendChild(d); return d; };
+    const px = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === "number" ? `${v}px` : v]));
+
+    const body = blob(px({ ...(opening ? small : big), borderRadius: opening ? `${small.height / 2}px` : "22px", background: color }));
+    const anchor = blob(px({ ...small, borderRadius: `${small.height / 2}px`, background: color }));
+    const btnCx = small.left + small.width / 2, btnCy = small.top + small.height / 2;
+    const drops = Array.from({ length: 6 }, (_, i) => {
+      const size = 16 + Math.random() * 22;
+      const tx = big.left + big.width * (0.15 + Math.random() * 0.7) - size / 2;
+      const ty = big.top + big.height * (0.15 + Math.random() * 0.7) - size / 2;
+      const start = opening ? { left: btnCx - size / 2, top: btnCy - size / 2 } : { left: tx, top: ty };
+      return { el: blob(px({ ...start, width: size, height: size, borderRadius: "50%", background: i % 2 ? accent : color })), tx, ty, size };
+    });
+
+    const tl = gsap.timeline({
+      onComplete: () => gsap.to(layer, { opacity: 0, duration: 0.2, onComplete: () => layer.remove() }),
+    });
+    if (opening) {
+      tl.to(body, { ...px(big), borderRadius: "22px", duration: 0.75, ease: "elastic.out(1, 0.7)" }, 0)
+        .to(anchor, { scale: 0.2, opacity: 0, duration: 0.45, ease: "power2.in" }, 0.12)
+        .call(resolve, null, 0.5); // the real window starts fading in on top
+      drops.forEach((d, i) => {
+        tl.to(d.el, { left: d.tx, top: d.ty, duration: 0.45, ease: "power2.out" }, i * 0.035)
+          .to(d.el, { scale: 0, duration: 0.3, ease: "power2.in" }, 0.4 + i * 0.03);
+      });
+    } else {
+      tl.to(body, { ...px(small), borderRadius: `${small.height / 2}px`, duration: 0.55, ease: "power3.in" }, 0);
+      drops.forEach((d, i) => {
+        tl.to(d.el, { left: btnCx - d.size / 2, top: btnCy - d.size / 2, duration: 0.45, ease: "power2.in" }, 0.05 + i * 0.03);
+      });
+      tl.fromTo(anchor, { scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.25 }, 0.35)
+        .call(resolve, null, 0.6);
+    }
+  });
+}
+
 // ===================== RESUME PREVIEW POPUP =====================
 
 const resumeOverlay = document.getElementById("resumePreviewOverlay");
@@ -1661,21 +1879,54 @@ const resumeDownloadBtn = document.getElementById("resumeDownloadBtn");
 // Track if popup has been shown this session
 let resumePopupShown = false;
 
-function openResumePreview() {
-  if (!resumeOverlay) return;
-  resumeOverlay.classList.remove("closing");
-  resumeOverlay.classList.add("active");
+const RESUME_SHOW_MS = 3000; // how long the preview stays before melting back
+let resumeTimer = null;
+let resumeBusy = false;
+
+// The Download CV button it grows from: the navbar one, or the hero one on
+// small screens, or the top-right corner if neither is on screen.
+function resumeOrigin() {
+  for (const id of ["navDownloadBtn", "heroDownloadBtn"]) {
+    const el = document.getElementById(id);
+    if (!el) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width && r.height && r.bottom > 0 && r.top < window.innerHeight) return r;
+  }
+  return new DOMRect(window.innerWidth - 60, 20, 40, 40);
 }
 
-function closeResumePreview() {
-  if (!resumeOverlay) return;
-  // Add closing class for shrink-back animation
-  resumeOverlay.classList.add("closing");
+async function openResumePreview() {
+  if (!resumeOverlay || resumeBusy || resumeOverlay.classList.contains("active")) return;
+  resumeBusy = true;
+  resumeOverlay.classList.add("goo-managed", "active");
+  await gooMorph(resumeOrigin(), resumePopup.getBoundingClientRect(), { opening: true, zIndex: 14999 });
+  resumeOverlay.classList.add("revealed");
+  resumeBusy = false;
+  scheduleResumeClose(RESUME_SHOW_MS);
+}
+
+async function closeResumePreview() {
+  if (!resumeOverlay || resumeBusy || !resumeOverlay.classList.contains("active")) return;
+  resumeBusy = true;
+  clearTimeout(resumeTimer);
+  const from = resumePopup.getBoundingClientRect();
+  resumeOverlay.classList.remove("revealed");
+  await gooMorph(from, resumeOrigin(), { opening: false, zIndex: 14999 });
   resumeOverlay.classList.remove("active");
-  // After animation completes, remove closing class
-  setTimeout(() => {
-    resumeOverlay.classList.remove("closing");
-  }, 500);
+  resumeBusy = false;
+}
+
+function scheduleResumeClose(ms) {
+  clearTimeout(resumeTimer);
+  resumeTimer = setTimeout(closeResumePreview, ms);
+}
+
+// Don't pull it away while someone is reading it: pause the timer on hover
+if (resumePopup) {
+  resumePopup.addEventListener("mouseenter", () => clearTimeout(resumeTimer));
+  resumePopup.addEventListener("mouseleave", () => {
+    if (resumeOverlay.classList.contains("revealed")) scheduleResumeClose(1500);
+  });
 }
 
 // Auto-trigger 5 seconds after preloader finishes
@@ -1751,32 +2002,7 @@ function initAIChatbot() {
   const formEl = document.getElementById("ai-chat-form");
   const inputEl = document.getElementById("ai-chat-input");
   const chipsContainer = document.getElementById("ai-chat-chips");
-  const bannerEl = document.getElementById("ai-chat-banner");
-  const bannerTextEl = document.getElementById("ai-banner-text");
-
   if (!toggleBtn || !windowEl || !messagesEl || !formEl || !inputEl) return;
-
-  // Auto-popping banner promos (every 10 seconds)
-  const bannerPrompts = [
-    "Ask HeroBot about Devansh's 9.15 CPI!",
-    "Explore Devansh's SQL & Power BI Projects!",
-    "Ask HeroBot for Devansh's Resume!",
-    "Check out Devansh's Certifications!",
-    "Have a question? Ask HeroBot!"
-  ];
-  let bannerIndex = 0;
-
-  setInterval(() => {
-    if (windowEl.classList.contains("hidden") && bannerEl && bannerTextEl) {
-      bannerIndex = (bannerIndex + 1) % bannerPrompts.length;
-      bannerTextEl.textContent = bannerPrompts[bannerIndex];
-      bannerEl.classList.remove("hidden");
-
-      setTimeout(() => {
-        bannerEl.classList.add("hidden");
-      }, 3500);
-    }
-  }, 10000);
 
   // Electric sparks: every 0.9-2.6s a small burst shoots out from a random
   // point on the pill's border (the streak and flashes are pure CSS).
@@ -1818,235 +2044,346 @@ function initAIChatbot() {
     setTimeout(loopSparks, 1500);
   }
 
-  // Toggle chat modal
-  toggleBtn.addEventListener("click", () => {
-    windowEl.classList.toggle("hidden");
-    if (bannerEl) bannerEl.classList.add("hidden");
-    if (!windowEl.classList.contains("hidden")) {
-      inputEl.focus();
+  // Open/close: the window oozes out of the HeroBot pill and melts back into it
+  windowEl.classList.add("goo-managed");
+  let chatBusy = false;
+  async function openChat() {
+    if (chatBusy || !windowEl.classList.contains("hidden")) return;
+    chatBusy = true;
+    document.body.classList.add("chat-open");
+    await gooMorph(toggleBtn.getBoundingClientRect(), windowEl.getBoundingClientRect(), { opening: true, zIndex: 2000 });
+    windowEl.classList.remove("hidden");
+    toggleBtn.setAttribute("aria-expanded", "true");
+    // On phones, focusing would pop the keyboard over the welcome cards
+    if (window.matchMedia("(hover: hover)").matches) inputEl.focus();
+    chatBusy = false;
+  }
+  async function closeChat() {
+    if (chatBusy || windowEl.classList.contains("hidden")) return;
+    chatBusy = true;
+    const from = windowEl.getBoundingClientRect();
+    windowEl.classList.add("hidden");
+    toggleBtn.setAttribute("aria-expanded", "false");
+    await gooMorph(from, toggleBtn.getBoundingClientRect(), { opening: false, zIndex: 2000 });
+    document.body.classList.remove("chat-open");
+    chatBusy = false;
+  }
+  toggleBtn.setAttribute("aria-expanded", "false");
+  toggleBtn.setAttribute("aria-controls", "ai-chat-window");
+  toggleBtn.addEventListener("click", () => (windowEl.classList.contains("hidden") ? openChat() : closeChat()));
+  if (closeBtn) closeBtn.addEventListener("click", closeChat);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !windowEl.classList.contains("hidden")) {
+      closeChat();
+      toggleBtn.focus();
     }
   });
 
-  if (closeBtn) {
-    closeBtn.addEventListener("click", () => {
-      windowEl.classList.add("hidden");
+  // ---------- Starting points: welcome cards, then the chip row ----------
+  const welcomeEl = document.getElementById("ai-welcome-cards");
+  const chipsWrap = document.getElementById("ai-chips-wrapper");
+  let started = false;
+  function foldWelcome() {
+    if (started) return;
+    started = true;
+    if (chipsWrap) chipsWrap.classList.remove("is-collapsed");
+    if (!welcomeEl) return;
+    if (reduceMotion) { welcomeEl.remove(); return; }
+    gsap.to(welcomeEl, { height: 0, opacity: 0, marginTop: 0, marginBottom: 0, duration: 0.35, ease: "power2.inOut", onComplete: () => welcomeEl.remove() });
+  }
+  if (welcomeEl) {
+    welcomeEl.addEventListener("click", (e) => {
+      const card = e.target.closest(".ai-welcome-card");
+      if (card) handleUserQuery(card.dataset.query);
     });
   }
-
-  // Quick chips clicks & scroll controls
-  const prevChipBtn = document.getElementById("ai-chip-prev");
-  const nextChipBtn = document.getElementById("ai-chip-next");
-
-  if (prevChipBtn && chipsContainer) {
-    prevChipBtn.addEventListener("click", () => {
-      chipsContainer.scrollBy({ left: -120, behavior: "smooth" });
-    });
-  }
-
-  if (nextChipBtn && chipsContainer) {
-    nextChipBtn.addEventListener("click", () => {
-      chipsContainer.scrollBy({ left: 120, behavior: "smooth" });
-    });
-  }
-
   if (chipsContainer) {
     chipsContainer.addEventListener("click", (e) => {
       const chip = e.target.closest(".ai-chip");
-      if (chip) {
-        const query = chip.dataset.query || chip.innerText;
-        handleUserQuery(query);
-      }
+      if (chip) handleUserQuery(chip.dataset.query || chip.innerText);
     });
+    // A normal mouse wheel scrolls the chip row sideways
+    chipsContainer.addEventListener("wheel", (e) => {
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        chipsContainer.scrollLeft += e.deltaY;
+        e.preventDefault();
+      }
+    }, { passive: false });
+    // Fade only the edges that have more chips beyond them
+    const edges = () => {
+      const max = chipsContainer.scrollWidth - chipsContainer.clientWidth;
+      chipsWrap.classList.toggle("fade-left", chipsContainer.scrollLeft > 4);
+      chipsWrap.classList.toggle("fade-right", chipsContainer.scrollLeft < max - 4);
+    };
+    chipsContainer.addEventListener("scroll", edges, { passive: true });
+    window.addEventListener("resize", edges);
+    new ResizeObserver(edges).observe(chipsContainer);
   }
 
-  // Form submit
+  // ---------- Sending ----------
+  const sendBtn = formEl.querySelector(".ai-chat-send-btn");
+  const syncSend = () => sendBtn && sendBtn.classList.toggle("ready", inputEl.value.trim().length > 0);
+  inputEl.addEventListener("input", syncSend);
   formEl.addEventListener("submit", (e) => {
     e.preventDefault();
     const query = inputEl.value.trim();
     if (!query) return;
     inputEl.value = "";
+    syncSend();
     handleUserQuery(query);
   });
 
-  function appendMessage(text, sender = "bot", isHTML = false) {
+  // ---------- Links and buttons inside answers ----------
+  messagesEl.addEventListener("click", (e) => {
+    const copy = e.target.closest("[data-chat-copy]");
+    if (copy) {
+      const text = copy.dataset.chatCopy;
+      const done = () => { copy.textContent = "copied ✓"; setTimeout(() => (copy.textContent = "copy"), 1600); };
+      if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, done); else done();
+      return;
+    }
+    const go = e.target.closest("[data-goto]");
+    if (!go) return;
+    e.preventDefault();
+    const projectIdx = go.dataset.project;
+    const target = projectIdx != null ? document.querySelectorAll(".project-card")[+projectIdx] : document.querySelector(go.dataset.goto);
+    if (!target) return;
+    // Sections above can still shift while their reveal animations finish, so
+    // check where the target ended up and finish the trip if it moved
+    const settle = (tries) => {
+      const off = target.getBoundingClientRect().top - 90;
+      if (Math.abs(off) < 24 || tries > 3) return;
+      if (lenis) lenis.scrollTo(target, { offset: -90, duration: 0.6, onComplete: () => settle(tries + 1) });
+      else window.scrollBy({ top: off, behavior: "auto" });
+    };
+    if (lenis) lenis.scrollTo(target, { offset: -90, onComplete: () => settle(0) });
+    else {
+      target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+      setTimeout(() => settle(0), reduceMotion ? 50 : 900);
+    }
+    // On small screens the chat covers the page, so get out of the way
+    if (window.innerWidth < 760) closeChat();
+    if (projectIdx != null) {
+      setTimeout(() => {
+        target.classList.remove("chat-highlight");
+        void target.offsetWidth;
+        target.classList.add("chat-highlight");
+      }, 700);
+      setTimeout(() => target.classList.remove("chat-highlight"), 3200);
+    }
+  });
+
+  const botAvatar = () => {
+    const s = document.createElement("span");
+    s.className = "ai-msg-avatar";
+    s.setAttribute("aria-hidden", "true");
+    s.innerHTML = toggleBtn.querySelector("svg").outerHTML;
+    return s;
+  };
+
+  function appendMessage(sender) {
     const msgDiv = document.createElement("div");
     msgDiv.className = `ai-message ${sender}`;
-
+    if (sender === "bot") msgDiv.appendChild(botAvatar());
     const contentDiv = document.createElement("div");
     contentDiv.className = "ai-msg-content";
-    if (isHTML) {
-      contentDiv.innerHTML = text;
-    } else {
-      contentDiv.textContent = text;
-    }
-
     msgDiv.appendChild(contentDiv);
     messagesEl.appendChild(msgDiv);
-    messagesEl.scrollTop = messagesEl.scrollHeight;
-    return msgDiv;
+    return { msgDiv, contentDiv };
   }
 
-  function showTypingIndicator() {
-    const typingDiv = document.createElement("div");
-    typingDiv.className = "ai-message bot typing-msg";
-    typingDiv.innerHTML = `
-      <div class="ai-msg-content typing-indicator">
-        <span></span><span></span><span></span>
-      </div>
-    `;
-    messagesEl.appendChild(typingDiv);
-    messagesEl.scrollTop = messagesEl.scrollHeight;
-    return typingDiv;
+  // Keep the newest message in view, but never scroll its first line away
+  function followMessage(msgDiv) {
+    const bottom = messagesEl.scrollHeight - messagesEl.clientHeight;
+    messagesEl.scrollTop = Math.min(bottom, msgDiv.offsetTop - 10);
   }
 
-  function handleUserQuery(query) {
-    appendMessage(query, "user");
-
-    const typingEl = showTypingIndicator();
-
-    setTimeout(() => {
-      typingEl.remove();
-      const botResponse = generateAIResponse(query);
-      appendMessage(botResponse.html, "bot", true);
-    }, 550);
+  // Reveal an answer word by word; cards and buttons (.ai-rich) fade in last
+  function streamInto(msgDiv, contentDiv, html) {
+    contentDiv.innerHTML = html;
+    if (reduceMotion) { followMessage(msgDiv); return Promise.resolve(); }
+    const rich = [...contentDiv.querySelectorAll(".ai-rich")];
+    rich.forEach((el) => el.classList.add("ai-pending"));
+    const walker = document.createTreeWalker(contentDiv, NodeFilter.SHOW_TEXT, {
+      acceptNode: (n) => (!n.nodeValue.trim() || n.parentElement.closest(".ai-rich") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+    });
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    const words = [];
+    nodes.forEach((node) => {
+      const frag = document.createDocumentFragment();
+      node.nodeValue.split(/(\s+)/).forEach((part) => {
+        if (!part) return;
+        if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(part)); return; }
+        const w = document.createElement("span");
+        w.className = "ai-word";
+        w.textContent = part;
+        frag.appendChild(w);
+        words.push(w);
+      });
+      node.replaceWith(frag);
+    });
+    const step = Math.max(8, Math.min(32, 900 / Math.max(words.length, 1)));
+    return new Promise((resolve) => {
+      let i = 0;
+      const tick = () => {
+        // Reveal a couple of words per tick when the answer is long
+        const per = step <= 8 ? 2 : 1;
+        for (let k = 0; k < per && i < words.length; k++) words[i++].classList.add("in");
+        followMessage(msgDiv);
+        if (i < words.length) { setTimeout(tick, step); return; }
+        rich.forEach((el, k) => setTimeout(() => { el.classList.remove("ai-pending"); followMessage(msgDiv); }, 80 + k * 90));
+        setTimeout(resolve, 80 + rich.length * 90);
+      };
+      tick();
+    });
   }
+
+  let answering = false;
+  async function handleUserQuery(query) {
+    if (answering) return;
+    answering = true;
+    foldWelcome();
+    const user = appendMessage("user");
+    user.contentDiv.textContent = query;
+    followMessage(user.msgDiv);
+
+    const typing = appendMessage("bot");
+    typing.msgDiv.classList.add("typing-msg");
+    typing.contentDiv.classList.add("typing-indicator");
+    typing.contentDiv.innerHTML = "<span></span><span></span><span></span>";
+    typing.contentDiv.setAttribute("aria-label", "HeroBot is typing");
+    followMessage(typing.msgDiv);
+    messagesEl.setAttribute("aria-busy", "true");
+
+    await new Promise((r) => setTimeout(r, reduceMotion ? 150 : 550 + Math.random() * 350));
+    typing.msgDiv.remove();
+    const reply = appendMessage("bot");
+    await streamInto(reply.msgDiv, reply.contentDiv, generateAIResponse(query).html);
+    messagesEl.setAttribute("aria-busy", "false");
+    answering = false;
+  }
+
+  // ---------- Answers ----------
+  const ICON = {
+    arrow: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+    down: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M6 11l6 6 6-6M5 20h14"/></svg>',
+    open: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
+  };
+  const goBtn = (label, sel) => `<a href="${sel}" class="ai-action-btn" data-goto="${sel}">${label} ${ICON.arrow}</a>`;
+  const RESUME = "./assets/Devansh_Resume.pdf";
+
+  const PROJECTS = [
+    { name: "ReadmitIQ", img: "./assets/projects-images/readmitIQ.webp", line: "Predicts patient readmission risk from 100K+ records", tags: "XGBoost · FastAPI · Power BI" },
+    { name: "DriveGuard", img: "./assets/projects-images/driveguard.webp", line: "Real-time driver fatigue detection at 30 FPS with SOS alerts", tags: "OpenCV · MediaPipe · Python" },
+    { name: "Zomato Ops Intelligence", img: "./assets/projects-images/zomato.webp", line: "15-city delivery analytics on 119K+ orders, 38 DAX measures", tags: "Power BI · DAX · SQL" },
+  ];
 
   function generateAIResponse(q) {
     const query = q.toLowerCase();
+    const has = (...words) => words.some((w) => query.includes(w));
 
     // Experience is checked first so "Work Experience" isn't caught by the
     // generic "work" keyword in Projects below.
-    if (query.includes("experience") || query.includes("job") || query.includes("intern") || query.includes("trainee") || query.includes("lecturer") || query.includes("role") || query.includes("gdg") || query.includes("worked")) {
-      return {
-        html: `
-          <strong>Devansh's Professional Experience (3 Roles)</strong>:
-          <ul>
-            <li><strong>Data Analyst Trainee</strong> @ LinuxWorld Informatics (Jun 2026 – Jul 2026).</li>
-            <li><strong>Lecturer Intern (System Programming)</strong> @ ITM SLS Baroda University (Jun 2025 – Nov 2025).</li>
-            <li><strong>Web Tech Coordinator</strong> @ GDG on Campus ITMBU (Aug 2024 – May 2025).</li>
-          </ul>
-          <div class="ai-btn-group">
-            <a href="#experience" class="ai-action-btn">View Experience Timeline</a>
-          </div>
-        `
-      };
+    if (has("experience", "job", "intern", "trainee", "lecturer", "role", "gdg", "worked")) {
+      return { html: `
+        Devansh has held <strong>3 roles</strong> so far:
+        <ol class="ai-timeline ai-rich">
+          <li><b>Data Analyst Trainee</b><span>LinuxWorld Informatics · Jun – Jul 2026</span></li>
+          <li><b>Lecturer Intern, System Programming</b><span>ITM SLS Baroda University · Jun – Nov 2025</span></li>
+          <li><b>Web Tech Coordinator</b><span>GDG on Campus ITMBU · Aug 2024 – May 2025</span></li>
+        </ol>
+        <div class="ai-btn-group ai-rich">${goBtn("View timeline", "#experience")}</div>` };
     }
 
-    // 1. Projects
-    if (query.includes("project") || query.includes("work") || query.includes("readmit") || query.includes("driveguard") || query.includes("zomato") || query.includes("build")) {
-      return {
-        html: `
-          Here are <strong>Devansh's 3 flagship Data Analytics projects</strong>:
-          <ul>
-            <li><strong>ReadmitIQ</strong>: Healthcare readmission risk analyzer (100k+ EHR records, MySQL star schema, XGBoost + SMOTE, 0.65 ROC-AUC, FastAPI & Power BI).</li>
-            <li><strong>DriveGuard</strong>: 30 FPS MediaPipe/OpenCV driver fatigue safety system (0-100% fatigue score, emergency SOS, CSV logs, Matplotlib trends).</li>
-            <li><strong>Zomato Operations Intelligence</strong>: 18-month 15-city logistics simulation (119k+ orders, 123k+ payments, 38 DAX measures, SLA tracking).</li>
-          </ul>
-          <div class="ai-btn-group">
-            <a href="#projects" class="ai-action-btn">View Projects Section</a>
-          </div>
-        `
-      };
+    if (has("project", "work", "readmit", "driveguard", "zomato", "build", "portfolio")) {
+      return { html: `
+        Here are Devansh's <strong>3 flagship projects</strong>:
+        <div class="ai-project-list ai-rich">
+          ${PROJECTS.map((p, i) => `
+            <button type="button" class="ai-project" data-goto="#projects" data-project="${i}">
+              <img src="${p.img}" alt="" loading="lazy" width="64" height="40" />
+              <span class="ai-project-text"><b>${p.name}</b><small>${p.line}</small><em>${p.tags}</em></span>
+              <span class="ai-project-go" aria-hidden="true">${ICON.arrow}</span>
+            </button>`).join("")}
+        </div>` };
     }
 
-    // 2. Certifications & Courses
-    if (query.includes("certif") || query.includes("course") || query.includes("training") || query.includes("edunet") || query.includes("linuxworld")) {
-      return {
-        html: `
-          <strong>Devansh's Professional Certifications</strong>:
-          <ul>
-            <li><strong>Data Analytics & BI Training</strong>: LinuxWorld Informatics Pvt. Ltd. (2026)</li>
-            <li><strong>Analytics Project Certification</strong>: LinuxWorld Informatics Pvt. Ltd. (2026)</li>
-            <li><strong>Python, Data Analysis & AI</strong>: Edunet Foundation | SAP Code Unnati (2025)</li>
-            <li><strong>Machine Learning & SAP Analytics</strong>: Edunet Foundation | SAP Code Unnati (2026)</li>
-          </ul>
-          <div class="ai-btn-group">
-            <a href="#certificates" class="ai-action-btn">View Certifications Marquee</a>
-          </div>
-        `
-      };
-    }
-
-    // 3. Education & CPI
-    if (query.includes("cpi") || query.includes("education") || query.includes("college") || query.includes("gpa") || query.includes("degree") || query.includes("study") || query.includes("university") || query.includes("grade") || query.includes("school")) {
-      return {
-        html: `
-          <strong>Academic Credentials</strong>:
-          <ul>
-            <li><strong>B.Tech in A.I. & Data Science</strong>: ITM SLS Baroda University (<strong>CPI: 9.15</strong> | 2023–2027).</li>
-            <li><strong>12th Grade</strong>: Kendriya Vidyalaya No. 2 Army Baroda (72% | 2023).</li>
-            <li><strong>10th Grade</strong>: Kendriya Vidyalaya No. 2 Army Baroda (84% | 2021).</li>
-          </ul>
-          <div class="ai-btn-group">
-            <a href="#education" class="ai-action-btn">Jump to Education</a>
-          </div>
-        `
-      };
-    }
-
-    // 4. Skills & Tech Stack
-    if (query.includes("skill") || query.includes("tech") || query.includes("stack") || query.includes("power bi") || query.includes("sql") || query.includes("python") || query.includes("dax") || query.includes("tools")) {
-      return {
-        html: `
-          <strong>Devansh's Core Competencies</strong>:
-          <ul>
-            <li><strong>Business Intelligence & Viz</strong>: Power BI, DAX, Power Query, Executive Dashboards, Matplotlib, Seaborn.</li>
-            <li><strong>Database & SQL</strong>: MySQL, 6 to 7-table Star Schemas, CTEs, Window Functions, Dimensional Modeling.</li>
-            <li><strong>Python & Data Analytics</strong>: Pandas, NumPy, Exploratory Data Analysis (EDA), Scikit-Learn, Statistics.</li>
-            <li><strong>Deployment</strong>: FastAPI, Docker, Git, RESTful APIs.</li>
-          </ul>
-          <div class="ai-btn-group">
-            <a href="#skills" class="ai-action-btn">View Skills</a>
-          </div>
-        `
-      };
-    }
-
-    // 6. Resume / CV
-    if (query.includes("resume") || query.includes("cv") || query.includes("download") || query.includes("pdf")) {
-      return {
-        html: `
-          You can download or view Devansh's official resume right now!
-          <div class="ai-btn-group">
-            <a href="./assets/Devansh_Resume.pdf" download="Devansh_Resume.pdf" class="ai-action-btn">Download Resume PDF</a>
-          </div>
-        `
-      };
-    }
-
-    // 7. Contact & Hire
-    if (query.includes("contact") || query.includes("email") || query.includes("phone") || query.includes("reach") || query.includes("hire") || query.includes("freelance") || query.includes("location")) {
-      return {
-        html: `
-          <strong>Get In Touch with Devansh</strong>:
-          <ul>
-            <li><strong>Email</strong>: <a href="mailto:devanshrahatal@gmail.com" style="color:var(--accent);">devanshrahatal@gmail.com</a></li>
-            <li><strong>Phone</strong>: [phone removed]</li>
-            <li><strong>Location</strong>: Vadodara, Gujarat, India</li>
-          </ul>
-          <div class="ai-btn-group">
-            <a href="#contact" class="ai-action-btn">Open Terminal Contact Form</a>
-          </div>
-        `
-      };
-    }
-
-    // 8. Default Fallback
-    return {
-      html: `
-        I'm HeroBot, Devansh's portfolio AI assistant! Here are some key topics you can ask me about:
-        <ul>
-          <li>Featured Projects (ReadmitIQ, DriveGuard, Zomato)</li>
-          <li>Certifications (LinuxWorld, Edunet SAP Code Unnati)</li>
-          <li>Core Skills (SQL, Power BI, Python, DAX)</li>
-          <li>Education & CPI (9.15 CPI)</li>
-          <li>Work Experience (LinuxWorld, ITMBU, GDG)</li>
+    if (has("certif", "course", "training", "edunet", "linuxworld")) {
+      return { html: `
+        Devansh holds <strong>4 certifications</strong>:
+        <ul class="ai-list ai-rich">
+          <li><b>Data Analytics &amp; BI Training</b><span>LinuxWorld Informatics · 2026</span></li>
+          <li><b>Analytics Project Certification</b><span>LinuxWorld Informatics · 2026</span></li>
+          <li><b>Python, Data Analysis &amp; AI</b><span>Edunet Foundation · SAP Code Unnati · 2025</span></li>
+          <li><b>Machine Learning &amp; SAP Analytics</b><span>Edunet Foundation · SAP Code Unnati · 2026</span></li>
         </ul>
-        <div class="ai-btn-group">
-          <a href="./assets/Devansh_Resume.pdf" download="Devansh_Resume.pdf" class="ai-action-btn">Download CV</a>
-          <a href="#contact" class="ai-action-btn">Contact Devansh</a>
+        <div class="ai-btn-group ai-rich">${goBtn("See certificates", "#certificates")}</div>` };
+    }
+
+    if (has("cpi", "education", "college", "gpa", "degree", "study", "university", "grade", "school")) {
+      return { html: `
+        Devansh is studying <strong>B.Tech in AI &amp; Data Science</strong> at ITM SLS Baroda University (2023 – 2027).
+        <div class="ai-stats ai-rich">
+          <div class="ai-stat ai-stat-main"><b>9.15</b><span>CPI</span></div>
+          <div class="ai-stat"><b>84%</b><span>10th · 2021</span></div>
+          <div class="ai-stat"><b>72%</b><span>12th · 2023</span></div>
         </div>
-      `
-    };
+        <div class="ai-btn-group ai-rich">${goBtn("Jump to education", "#education")}</div>` };
+    }
+
+    if (has("skill", "tech", "stack", "power bi", "sql", "python", "dax", "tools")) {
+      const group = (title, items) => `<div class="ai-skill-group"><b>${title}</b><div>${items.map((t) => `<span>${t}</span>`).join("")}</div></div>`;
+      return { html: `
+        Devansh's toolkit, grouped by what he uses it for:
+        <div class="ai-skills ai-rich">
+          ${group("BI &amp; visualisation", ["Power BI", "DAX", "Power Query", "Matplotlib", "Seaborn"])}
+          ${group("SQL &amp; modelling", ["MySQL", "Star schemas", "CTEs", "Window functions"])}
+          ${group("Python &amp; ML", ["Pandas", "NumPy", "Scikit-Learn", "EDA", "Statistics"])}
+          ${group("Deployment", ["FastAPI", "Docker", "Git", "REST APIs"])}
+        </div>
+        <div class="ai-btn-group ai-rich">${goBtn("View skills", "#skills")}</div>` };
+    }
+
+    if (has("resume", "cv", "download", "pdf")) {
+      return { html: `
+        Here's Devansh's resume, a one-page PDF.
+        <div class="ai-file ai-rich">
+          <span class="ai-file-icon" aria-hidden="true">PDF</span>
+          <span class="ai-file-text"><b>Devansh_Resume.pdf</b><small>Data Analyst · updated 2026</small></span>
+        </div>
+        <div class="ai-btn-group ai-rich">
+          <a href="${RESUME}" download="Devansh_Resume.pdf" class="ai-action-btn ai-action-primary">Download ${ICON.down}</a>
+          <a href="${RESUME}" target="_blank" rel="noopener" class="ai-action-btn">Open ${ICON.open}</a>
+        </div>` };
+    }
+
+    if (has("contact", "email", "reach", "hire", "freelance", "location", "mail")) {
+      return { html: `
+        The quickest way to reach Devansh is email. He's based in Vadodara, India, and open to work.
+        <div class="ai-file ai-rich">
+          <span class="ai-file-icon ai-file-mail" aria-hidden="true">@</span>
+          <span class="ai-file-text"><b>devanshrahatal<wbr>@gmail.com</b><small>Usually the fastest route</small></span>
+          <button type="button" class="ai-copy" data-chat-copy="devanshrahatal@gmail.com">copy</button>
+        </div>
+        <div class="ai-btn-group ai-rich"><a href="#contact" class="ai-action-btn ai-action-primary" data-goto="#contact">Open contact form ${ICON.arrow}</a></div>` };
+    }
+
+    if (/\b(hi|hello|hey|help|yo)\b|who are you|what can you/.test(query)) {
+      return { html: `
+        Hey! I can tell you about Devansh's <strong>projects</strong>, <strong>skills</strong>, <strong>experience</strong>, <strong>education</strong>, <strong>certifications</strong> or share his <strong>resume</strong>. Pick a chip below or just ask.` };
+    }
+
+    return { html: `
+      I'm not sure about that one, but I can help with:
+      <ul class="ai-list ai-rich">
+        <li><b>Projects</b><span>ReadmitIQ, DriveGuard, Zomato</span></li>
+        <li><b>Skills</b><span>SQL, Power BI, Python, DAX</span></li>
+        <li><b>Experience &amp; education</b><span>3 roles · 9.15 CPI</span></li>
+      </ul>
+      <div class="ai-btn-group ai-rich">
+        <a href="${RESUME}" download="Devansh_Resume.pdf" class="ai-action-btn">Download CV ${ICON.down}</a>
+        ${goBtn("Contact Devansh", "#contact")}
+      </div>` };
   }
 }

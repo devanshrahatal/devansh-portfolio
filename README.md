@@ -74,6 +74,5 @@ To test locally, run `vercel dev`; opening `index.html` directly has no `/api` s
 ## Contact & Professional Links
 
 - **Email**: [devanshrahatal@gmail.com](mailto:devanshrahatal@gmail.com)
-- **Phone**: [phone removed]
 - **LinkedIn**: [linkedin.com/in/devansh-rahatal-547016285](https://www.linkedin.com/in/devansh-rahatal-547016285/)
 - **GitHub**: [github.com/devanshrahatal](https://github.com/devanshrahatal)

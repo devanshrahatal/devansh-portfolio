@@ -12,7 +12,7 @@
   <link rel="icon" href="./assets/personal-images/favicon-64.png" type="image/png" sizes="64x64">
   <link rel="apple-touch-icon" href="./assets/personal-images/apple-touch-icon.png">
 
-  <!-- Link previews (LinkedIn, WhatsApp, X, Slack) -->
+  <!-- Link previews (LinkedIn, X, Slack, messaging apps) -->
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://devanshrahatal-portfolio.vercel.app/" />
   <meta property="og:title" content="Devansh Rahatal | Data Analyst Portfolio" />
@@ -68,6 +68,7 @@
     <button class="menu-btn" aria-label="Open Menu" aria-expanded="false" aria-controls="mobile-nav">☰</button>
     
     <nav class="nav-links">
+      <span class="nav-pill" aria-hidden="true"></span>
       <a href="#about">About</a>
       <a href="#education">Education</a>
       <a href="#projects">Projects</a>
@@ -86,7 +87,7 @@
 
   <!-- Mobile Nav (Moved to body to avoid transform stacking context issues) -->
   <div class="nav-overlay"></div>
-  <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile">
+  <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile" data-lenis-prevent>
     <button class="close-menu" aria-label="Close Menu">×</button>
     <a href="#about">About</a>
     <a href="#education">Education</a>
@@ -153,7 +154,7 @@
   <section id="about" class="about-section">
     <div class="about-container">
       <div class="about-left">
-        <h2 class="section-title" data-glitch="About Me">About <span class="accent">Me</span></h2>
+        <h2 class="section-title">About <span class="accent">Me</span></h2>
 
         <p class="about-text scrub-text">
           I'm <strong>Devansh Rahatal</strong>, a Results-Driven Data Analyst, Business Analyst, and Power BI Developer based in Vadodara, Gujarat.
@@ -212,7 +213,7 @@
 
   <!-- INTERACTIVE DASHBOARD -->
   <section id="dashboard" class="dashboard-section">
-    <h2 class="section-title center" data-glitch="Skill Analytics">Skill <span class="accent">Analytics</span></h2>
+    <h2 class="section-title center">Skill <span class="accent">Analytics</span></h2>
     <p class="dashboard-subtitle">A real-time radar view of my core data competencies.</p>
 
     <div class="dashboard-card">
@@ -268,7 +269,7 @@
 
   <!-- EDUCATION (from resume) -->
   <section id="education" class="education-section">
-    <h2 class="section-title center" data-glitch="My Education">My <span class="accent">Education</span></h2>
+    <h2 class="section-title center">My <span class="accent">Education</span></h2>
     <p class="education-subtitle">Academic background and qualifications.</p>
     <div class="education-grid">
       <div class="service-card edu-card">
@@ -291,7 +292,7 @@
 
   <!-- SERVICES -->
   <section id="services" class="services-section">
-    <h2 class="section-title center" data-glitch="Open For Services">Open For <span class="accent">Services</span></h2>
+    <h2 class="section-title center">Open For <span class="accent">Services</span></h2>
     <p class="services-subtitle">Transforming raw datasets into strategic business intelligence & predictive solutions.</p>
 
     <div class="services-grid">
@@ -335,7 +336,7 @@
 
   <!-- PROJECTS -->
   <section id="projects" class="projects-section">
-    <h2 class="section-title center" data-glitch="Featured Projects">Featured <span class="accent">Projects</span></h2>
+    <h2 class="section-title center">Featured <span class="accent">Projects</span></h2>
     <p class="projects-subtitle">Showcasing end-to-end data analytics, machine learning, and BI solutions.</p>
 
     <div class="projects-grid">
@@ -343,6 +344,12 @@
       <div class="project-card">
         <div class="project-image">
           <img src="./assets/projects-images/readmitIQ.webp" alt="ReadmitIQ Patient Readmission Risk Analyzer" width="1600" height="899" loading="lazy" decoding="async" />
+          <span class="project-scan" aria-hidden="true"></span>
+          <div class="project-stats" aria-hidden="true">
+            <span><b data-count="100" data-suffix="K+">100K+</b> records</span>
+            <span><b data-count="0.65" data-decimals="2">0.65</b> ROC-AUC</span>
+            <span><b data-count="100" data-prefix="&lt;" data-suffix="ms">&lt;100ms</b> API response</span>
+          </div>
         </div>
         <div class="project-content">
           <h3>ReadmitIQ — Patient Readmission Risk Analyzer</h3>
@@ -368,6 +375,12 @@
       <div class="project-card">
         <div class="project-image">
           <img src="./assets/projects-images/driveguard.webp" alt="DriveGuard Driver State Monitoring System" width="1600" height="899" loading="lazy" decoding="async" />
+          <span class="project-scan" aria-hidden="true"></span>
+          <div class="project-stats" aria-hidden="true">
+            <span><b data-count="30">30</b> FPS vision</span>
+            <span><b data-count="15" data-suffix="s">15s</b> SOS alert</span>
+            <span><b data-count="10">10</b> metrics logged</span>
+          </div>
         </div>
         <div class="project-content">
           <h3>DriveGuard — Driver State Monitoring & Safety Analytics</h3>
@@ -393,6 +406,12 @@
       <div class="project-card">
         <div class="project-image">
           <img src="./assets/projects-images/zomato.webp" alt="Zomato Operations Intelligence Dashboard" width="1600" height="900" loading="lazy" decoding="async" />
+          <span class="project-scan" aria-hidden="true"></span>
+          <div class="project-stats" aria-hidden="true">
+            <span><b data-count="119994">119,994</b> orders</span>
+            <span><b data-count="38">38</b> DAX measures</span>
+            <span><b data-count="15">15</b> cities</span>
+          </div>
         </div>
         <div class="project-content">
           <h3>Zomato Operations Intelligence — Executive & Logistics Dashboard</h3>
@@ -418,7 +437,7 @@
 
   <!-- SKILLS -->
   <section id="skills" class="skills-section">
-    <h2 class="section-title center" data-glitch="My Skills">My <span class="accent">Skills</span></h2>
+    <h2 class="section-title center">My <span class="accent">Skills</span></h2>
     <p class="skills-subtitle">A comprehensive toolkit for data modeling, business intelligence, and machine learning.</p>
 
     <!-- TECH STACK MARQUEE -->
@@ -527,7 +546,7 @@
 
   <!-- EXPERIENCE (from resume) -->
   <section id="experience" class="experience-section">
-    <h2 class="section-title center" data-glitch="My Experience">My <span class="accent">Experience</span></h2>
+    <h2 class="section-title center">My <span class="accent">Experience</span></h2>
     <p class="experience-subtitle">Professional experience and academic leadership.</p>
 
     <div class="experience-timeline">
@@ -586,7 +605,7 @@
 
   <!-- CERTIFICATES -->
   <section id="certificates" class="certificates-section">
-    <h2 class="section-title center" data-glitch="My Certifications">My <span class="accent">Certifications</span></h2>
+    <h2 class="section-title center">My <span class="accent">Certifications</span></h2>
     <p class="certificates-subtitle">Industry qualifications and training programs.</p>
 
     <div class="certificates-marquee" id="certificates-marquee">
@@ -686,7 +705,7 @@
 
   <!-- CONTACT -->
   <section id="contact" class="contact-section">
-    <h2 class="section-title center" data-glitch="Get In Touch">Get In <span class="accent">Touch</span></h2>
+    <h2 class="section-title center">Get In <span class="accent">Touch</span></h2>
     <p class="contact-subtitle">Available for freelance opportunities and technical collaborations.</p>
 
     <div class="contact-wrapper">
@@ -701,7 +720,6 @@
         <ul class="contact-meta">
           <li><span class="status-led led-green" aria-hidden="true"></span> Open to work</li>
           <li>Vadodara, India · <span id="contact-localtime">IST</span><span class="term-cursor" aria-hidden="true"></span></li>
-          <li><a href="tel:[phone removed]">[phone removed]</a></li>
         </ul>
 
         <div class="contact-socials">
@@ -713,9 +731,6 @@
           </a>
           <a class="social-btn" href="https://www.instagram.com/devansh.rahatal/" target="_blank" rel="noopener" aria-label="Instagram">
              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
-          </a>
-          <a class="social-btn" href="https://wa.me/[phone removed]" target="_blank" rel="noopener" aria-label="WhatsApp">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
           </a>
         </div>
       </div>
@@ -799,13 +814,13 @@
   <div class="custom-cursor-ring"></div>
 
   <!-- Lightbox Modal -->
-  <div id="lightbox" class="lightbox">
+  <div id="lightbox" class="lightbox" data-lenis-prevent>
     <button class="lightbox-close" aria-label="Close image">&times;</button>
     <img id="lightbox-img" src="" alt="Full Project View">
   </div>
 
   <!-- Resume Preview Popup -->
-  <div class="resume-preview-overlay" id="resumePreviewOverlay">
+  <div class="resume-preview-overlay" id="resumePreviewOverlay" data-lenis-prevent>
     <div class="resume-preview-popup" id="resumePreviewPopup">
       <div class="resume-preview-header">
         <span class="resume-preview-title">Resume Preview</span>
@@ -829,11 +844,6 @@
 
   <!-- DEVANSH AI ASSISTANT (HeroBot) FLOATING CHAT WIDGET -->
   <div id="ai-chat-widget" class="ai-chat-widget">
-    <!-- Auto-popping Banner (slides out every 10 seconds) -->
-    <div id="ai-chat-banner" class="ai-chat-banner hidden">
-      <span id="ai-banner-text">Ask HeroBot about Devansh's 9.15 CPI!</span>
-    </div>
-
     <!-- Floating Chat Trigger Button (pill) -->
     <button id="ai-chat-toggle" class="ai-chat-toggle-pill" aria-label="Open HeroBot Assistant" title="HeroBot Assistant">
       <!-- Robot-face logo: antenna with a glowing tip, blinking eyes -->
@@ -855,46 +865,64 @@
     </button>
 
     <!-- Chat Modal Window -->
-    <div id="ai-chat-window" class="ai-chat-window hidden">
+    <div id="ai-chat-window" class="ai-chat-window hidden" data-lenis-prevent>
       <div class="ai-chat-header">
         <div class="ai-chat-header-info">
-          <div class="ai-avatar">H</div>
+          <div class="ai-avatar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="2.8" x2="12" y2="6"></line><circle cx="12" cy="2.4" r="1.5" fill="#E21C34" stroke="none"></circle><rect x="4" y="6" width="16" height="12.5" rx="4"></rect><g fill="currentColor" stroke="none"><circle cx="9" cy="11.6" r="1.6"></circle><circle cx="15" cy="11.6" r="1.6"></circle></g><path d="M9.5 15.2 Q12 16.6 14.5 15.2"></path></svg></div>
           <div>
             <h3>HeroBot</h3>
-            <span class="ai-status"><span class="status-led led-green"></span>Online | Devansh Portfolio AI</span>
+            <span class="ai-status"><span class="status-led led-green"></span>Online · answers instantly</span>
           </div>
         </div>
-        <button id="ai-chat-close" class="ai-chat-close-btn" aria-label="Close Chat">&times;</button>
+        <button id="ai-chat-close" class="ai-chat-close-btn" aria-label="Close chat">&times;</button>
       </div>
 
-      <div class="ai-chat-messages" id="ai-chat-messages">
-        <!-- Initial Welcome Message (Zero Emojis) -->
+      <div class="ai-chat-messages" id="ai-chat-messages" aria-live="polite">
+        <!-- Welcome: a greeting plus four big starting points. They fold into
+             the chip row below once the visitor asks their first question. -->
         <div class="ai-message bot">
+          <span class="ai-msg-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="2.8" x2="12" y2="6"></line><circle cx="12" cy="2.4" r="1.5" fill="#E21C34" stroke="none"></circle><rect x="4" y="6" width="16" height="12.5" rx="4"></rect><g fill="currentColor" stroke="none"><circle cx="9" cy="11.6" r="1.6"></circle><circle cx="15" cy="11.6" r="1.6"></circle></g><path d="M9.5 15.2 Q12 16.6 14.5 15.2"></path></svg></span>
           <div class="ai-msg-content">
-            Hello! I am <strong>HeroBot</strong>, Devansh's portfolio assistant. Ask me about his Data Analytics projects, SQL & Power BI skills, CPI (9.15), certifications, experience, or resume!
+            Hi, I'm <strong>HeroBot</strong>. Ask me anything about Devansh's work, or start with one of these:
           </div>
+        </div>
+        <div class="ai-welcome-cards" id="ai-welcome-cards">
+          <button type="button" class="ai-welcome-card" data-query="Show Projects">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
+            <span><b>Top projects</b><small>3 analytics builds</small></span>
+          </button>
+          <button type="button" class="ai-welcome-card" data-query="What are his core skills?">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>
+            <span><b>Skills</b><small>SQL, Power BI, Python</small></span>
+          </button>
+          <button type="button" class="ai-welcome-card" data-query="Education & CPI">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5"/></svg>
+            <span><b>9.15 CPI</b><small>B.Tech AI &amp; DS</small></span>
+          </button>
+          <button type="button" class="ai-welcome-card" data-query="Download Resume">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M12 12v6M9 15l3 3 3-3"/></svg>
+            <span><b>Get resume</b><small>PDF, one page</small></span>
+          </button>
         </div>
       </div>
 
-      <!-- Quick Suggestion Chips with Left/Right Nav Buttons -->
-      <div class="ai-chips-wrapper">
-        <button type="button" id="ai-chip-prev" class="ai-chip-nav-btn" aria-label="Scroll left">&#8249;</button>
+      <!-- Quick chips: hidden at first, they slide in after the first question -->
+      <div class="ai-chips-wrapper is-collapsed" id="ai-chips-wrapper">
         <div class="ai-chat-chips" id="ai-chat-chips">
           <button class="ai-chip" data-query="Show Projects">Projects</button>
           <button class="ai-chip" data-query="What are his core skills?">Skills</button>
-          <button class="ai-chip" data-query="Show Certifications">Certifications</button>
-          <button class="ai-chip" data-query="Education & CPI">Education & CPI</button>
           <button class="ai-chip" data-query="Work Experience">Experience</button>
-          <button class="ai-chip" data-query="Download Resume">Download CV</button>
+          <button class="ai-chip" data-query="Education & CPI">Education</button>
+          <button class="ai-chip" data-query="Show Certifications">Certifications</button>
+          <button class="ai-chip" data-query="Download Resume">Resume</button>
           <button class="ai-chip" data-query="Contact Details">Contact</button>
         </div>
-        <button type="button" id="ai-chip-next" class="ai-chip-nav-btn" aria-label="Scroll right">&#8250;</button>
       </div>
 
       <!-- Input Area -->
       <form id="ai-chat-form" class="ai-chat-input-area">
-        <input type="text" id="ai-chat-input" placeholder="Ask about projects, CPI, certificates..." autocomplete="off" required />
-        <button type="submit" class="ai-chat-send-btn" aria-label="Send Message">
+        <input type="text" id="ai-chat-input" placeholder="Ask about projects, skills, CPI…" autocomplete="off" maxlength="200" aria-label="Ask HeroBot a question" required />
+        <button type="submit" class="ai-chat-send-btn" aria-label="Send message">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
             <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
           </svg>
@@ -906,6 +934,7 @@
   <!-- Deferred scripts download in parallel with the page and run in this order once the HTML is parsed (images don't block them) -->
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/lenis@1.3.31/dist/lenis.min.js"></script>
   <script defer src="script.js"></script>
 
 </body>
