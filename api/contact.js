@@ -14,6 +14,8 @@ const DEFAULT_TO = "devanshrahatal@gmail.com";
 const DEFAULT_FROM = "Portfolio Contact <onboarding@resend.dev>"; // Resend's test sender
 
 const MAX = { name: 100, email: 200, message: 5000 };
+// Optional "reason" flag from the form: tags the subject so the inbox sorts itself
+const REASONS = { hiring: "Hiring", freelance: "Freelance", collab: "Collab", hello: "Hi" };
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 // Light per-IP rate limit: 5 messages per 10 minutes. It lives in memory, so it
@@ -76,6 +78,8 @@ module.exports = async function handler(req, res) {
   if (rateLimited(ip)) return res.status(429).json({ error: "Too many messages. Please try again in a few minutes." });
 
   const safeName = name.replace(/[\r\n]+/g, " ");
+  const reason = REASONS[String(body.type || "")] || "";
+  const tag = reason ? `[${reason}] ` : "";
   try {
     const resp = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -84,11 +88,12 @@ module.exports = async function handler(req, res) {
         from: RESEND_FROM || DEFAULT_FROM,
         to: [CONTACT_TO || DEFAULT_TO],
         reply_to: email, // hitting Reply answers the visitor
-        subject: `Portfolio message from ${safeName}`,
-        text: `Name: ${safeName}\nEmail: ${email}\n\n${message}`,
+        subject: `${tag}Portfolio message from ${safeName}`,
+        text: `Name: ${safeName}\nEmail: ${email}\nReason: ${reason || "not given"}\n\n${message}`,
         html:
           `<p><strong>Name:</strong> ${escapeHtml(safeName)}<br>` +
-          `<strong>Email:</strong> <a href="mailto:${escapeHtml(email)}">${escapeHtml(email)}</a></p>` +
+          `<strong>Email:</strong> <a href="mailto:${escapeHtml(email)}">${escapeHtml(email)}</a><br>` +
+          `<strong>Reason:</strong> ${escapeHtml(reason || "not given")}</p>` +
           `<p style="white-space:pre-wrap">${escapeHtml(message)}</p>`,
       }),
     });

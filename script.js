@@ -1008,11 +1008,16 @@ document.querySelectorAll(".service-card").forEach(card => {
 });
 });
 
-// ===================== CONTACT FORM SUBMISSION =====================
+// ===================== CONTACT FORM =====================
 // Posts to the site's own /api/contact function, which emails the message
-// through Resend (see api/contact.js).
+// through Resend (see api/contact.js). The form itself is a calm card; the
+// terminal only appears on Send, when the footer turns into a typing log.
+
+const CONTACT_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const MESSAGE_MAX = 5000;
 
 function sendContactMessage(form) {
+  const reason = form.querySelector('input[name="type"]:checked');
   return fetch("/api/contact", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -1020,6 +1025,7 @@ function sendContactMessage(form) {
       name: form.from_name.value,
       email: form.from_email.value,
       message: form.message.value,
+      type: reason ? reason.value : "",
       website: form.website ? form.website.value : "", // spam trap, empty for people
     }),
   }).then(
@@ -1033,7 +1039,10 @@ function sendContactMessage(form) {
 }
 
 const contactForm = document.getElementById("contact-form");
-const submitBtn = document.querySelector(".submit-btn");
+const submitBtn = contactForm && contactForm.querySelector(".cf-send");
+const cfFooter = contactForm && contactForm.querySelector(".cf-footer");
+const cfTerminal = contactForm && contactForm.querySelector(".cf-terminal");
+const cfAgain = contactForm && contactForm.querySelector(".cf-again");
 const sqlLog = document.getElementById("sql-log");
 
 // Types a line into the terminal log, one character at a time
@@ -1054,20 +1063,108 @@ function typeLogLine(text, type = "") {
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
 if (contactForm && submitBtn) {
-  const originalHTML = submitBtn.innerHTML; // keeps the styled prompt span
+  const fields = {
+    from_name: { check: (v) => (v ? "" : "Please enter your name.") },
+    from_email: {
+      check: (v) => (!v ? "Please enter your email so I can reply." : CONTACT_EMAIL_RE.test(v) ? "" : "That doesn't look like an email address."),
+    },
+    message: {
+      check: (v) => (!v ? "Please write a message." : v.length < 10 ? "A little more detail, please (10+ characters)." : ""),
+    },
+  };
 
+  // Shows the problem under a field (nothing when it's fine); returns true when valid
+  function validateField(name) {
+    const input = contactForm[name];
+    const msg = document.getElementById(input.getAttribute("aria-describedby").split(" ")[0]);
+    const problem = fields[name].check(input.value.trim());
+    input.setAttribute("aria-invalid", problem ? "true" : "false");
+    if (msg) {
+      msg.className = `field-msg ${problem ? "err" : ""}`;
+      msg.textContent = problem;
+    }
+    return !problem;
+  }
+
+  // Footer <-> terminal swap
+  const showTerminal = () => {
+    cfTerminal.hidden = false;
+    cfAgain.hidden = true;
+    if (!reduceMotion) gsap.fromTo(cfTerminal, { height: 0, opacity: 0 }, { height: "auto", opacity: 1, duration: 0.4, ease: "power2.out" });
+  };
+  const showFooter = () => {
+    cfFooter.hidden = false;
+    if (!reduceMotion) gsap.fromTo(cfFooter, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.3, ease: "power2.out" });
+  };
+  cfAgain.addEventListener("click", () => {
+    cfTerminal.hidden = true;
+    if (sqlLog) sqlLog.innerHTML = "";
+    showFooter();
+    contactForm.from_name.focus();
+  });
+
+  Object.keys(fields).forEach((name) => {
+    const input = contactForm[name];
+    // Check when leaving a field (once something was typed), re-check while fixing it
+    input.addEventListener("blur", () => { if (input.value.trim() || input.dataset.touched) validateField(name); });
+    input.addEventListener("input", () => {
+      input.dataset.touched = "1";
+      if (input.getAttribute("aria-invalid") === "true") validateField(name);
+    });
+  });
+
+  // Character counter
+  const counter = document.getElementById("cf-count");
+  const updateCount = () => {
+    const n = contactForm.message.value.length;
+    counter.textContent = `${n} / ${MESSAGE_MAX}`;
+    counter.classList.toggle("near-limit", n > MESSAGE_MAX * 0.9);
+  };
+  contactForm.message.addEventListener("input", updateCount);
+
+  // Ctrl+Enter (Cmd+Enter on Mac) sends from anywhere in the form
+  const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+  const modKey = document.getElementById("cf-mod");
+  if (isMac && modKey) modKey.textContent = "⌘";
+  contactForm.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      contactForm.requestSubmit();
+    }
+  });
+
+  // Reason flags: clicking the selected one again clears it (it's optional)
+  contactForm.querySelectorAll('.flag-chip input').forEach((radio) => {
+    radio.addEventListener("click", () => {
+      if (radio.dataset.wasChecked === "1") { radio.checked = false; radio.dataset.wasChecked = ""; }
+      else {
+        contactForm.querySelectorAll('.flag-chip input').forEach((r) => { r.dataset.wasChecked = ""; });
+        radio.dataset.wasChecked = "1";
+      }
+    });
+  });
+
+  let sending = false;
   contactForm.addEventListener("submit", function (e) {
     e.preventDefault();
+    if (sending) return;
 
-    // UI Loading State
-    submitBtn.innerText = "Transmitting...";
-    submitBtn.classList.add("sending");
-    submitBtn.classList.remove("success-state"); // ensure clean slate
+    // Check every field first; point at the first problem
+    const results = Object.keys(fields).map((name) => validateField(name));
+    if (results.includes(false)) {
+      const firstBad = Object.keys(fields)[results.indexOf(false)];
+      contactForm[firstBad].focus();
+      return;
+    }
+    sending = true;
+
+    // The send button gives way to the terminal log
     submitBtn.disabled = true;
-
-    // Terminal-style progress while the message sends (runs alongside the request)
-    const chars = (this.message && this.message.value.length) || 0;
+    cfFooter.hidden = true;
     if (sqlLog) sqlLog.innerHTML = "";
+    showTerminal();
+
+    const chars = this.message.value.length;
     const progress = (async () => {
       await typeLogLine("→ resolving mail server ............ ok");
       await pause(120);
@@ -1076,48 +1173,60 @@ if (contactForm && submitBtn) {
       await typeLogLine("→ transmitting ......................");
     })();
 
-    const sending = sendContactMessage(this);
-    // Show the outcome only after the progress lines have finished typing
-    sending.then(
-      () => progress.then(() => typeLogLine("✓ 200 OK, message delivered. Devansh will get back to you soon.", "ok")),
-      (err) => progress.then(() => typeLogLine(`✗ ${err.message} You can also email devanshrahatal@gmail.com.`, "err"))
-    );
+    const request = sendContactMessage(this);
+    request.catch(() => {}); // handled below, after the progress lines
 
-    Promise.all([sending, progress])
-    .then(() => {
-        // Success UI
-        submitBtn.classList.remove("sending");
-        submitBtn.classList.add("success-state");
-        submitBtn.innerHTML = `
-          <svg class="check-icon" viewBox="0 0 24 24">
-            <polyline points="20 6 9 17 4 12"></polyline>
-          </svg>
-          Transmission Complete
-        `;
-        
+    Promise.all([request, progress])
+      .then(async () => {
+        await typeLogLine("✓ 200 OK, message delivered. Devansh will get back to you soon.", "ok");
         contactForm.reset();
-        
-        // Reset button after 3 seconds
-        setTimeout(() => {
-          submitBtn.innerHTML = originalHTML;
-          submitBtn.classList.remove("success-state");
-          submitBtn.disabled = false;
-        }, 3500);
-    })
-    .catch((error) => {
-        // Error UI
+        updateCount();
+        contactForm.querySelectorAll(".field-msg").forEach((m) => { m.textContent = ""; m.className = "field-msg"; });
+        Object.keys(fields).forEach((name) => { contactForm[name].removeAttribute("aria-invalid"); delete contactForm[name].dataset.touched; });
+        contactForm.querySelectorAll(".flag-chip input").forEach((r) => { r.dataset.wasChecked = ""; });
+        cfAgain.hidden = false;
+      })
+      .catch(async (error) => {
         console.error("Contact form:", error);
-        submitBtn.classList.remove("sending");
-        submitBtn.innerText = "Failed. Try Again.";
-        submitBtn.style.background = "#ef4444"; // Keep inline for error red
-        
-        setTimeout(() => {
-          submitBtn.innerHTML = originalHTML;
-          submitBtn.style.background = "";
-          submitBtn.disabled = false;
-        }, 3000);
-    });
+        await progress;
+        await typeLogLine(`✗ ${error.message} You can also email devanshrahatal@gmail.com.`, "err");
+        showFooter(); // their text is still in the form: they can just try again
+      })
+      .finally(() => {
+        submitBtn.disabled = false;
+        sending = false;
+      });
   });
+}
+
+// Copy-to-clipboard buttons (the email in the contact panel)
+document.querySelectorAll(".copy-btn[data-copy]").forEach((btn) => {
+  btn.addEventListener("click", async () => {
+    const text = btn.dataset.copy;
+    let ok = false;
+    try { await navigator.clipboard.writeText(text); ok = true; }
+    catch (e) {
+      // Fallback for browsers without clipboard access
+      const ta = document.createElement("textarea");
+      ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { ok = document.execCommand("copy"); } catch (err) { ok = false; }
+      ta.remove();
+    }
+    btn.textContent = ok ? "copied ✓" : "press Ctrl+C";
+    btn.classList.toggle("copied", ok);
+    clearTimeout(btn._resetTimer);
+    btn._resetTimer = setTimeout(() => { btn.textContent = "copy"; btn.classList.remove("copied"); }, 2000);
+  });
+});
+
+// Devansh's local time (India), refreshed every 30 seconds
+const localTimeEl = document.getElementById("contact-localtime");
+if (localTimeEl) {
+  const fmt = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit", hour12: true });
+  const tick = () => { localTimeEl.textContent = `${fmt.format(new Date()).toUpperCase()} IST`; };
+  tick();
+  setInterval(tick, 30000);
 }
 
 // ===================== GLITCH TEXT REVEAL =====================

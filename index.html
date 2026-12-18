@@ -691,14 +691,18 @@
 
     <div class="contact-wrapper">
       <div class="contact-info">
-        <h3>Let's Analyze Together</h3>
-        <p style="color:var(--text-muted);">I'm available for data analysis, dashboards, business intelligence projects, and collaboration.</p>
+        <h3 class="contact-headline">Let's build something <span class="accent">with your data.</span></h3>
+        <p class="contact-lead">I'm available for data analysis, dashboards, business intelligence projects, and collaboration.</p>
 
-        <div class="contact-details">
-          <p><strong>Email:</strong> <a href="mailto:devanshrahatal@gmail.com">devanshrahatal@gmail.com</a></p>
-          <p><strong>Phone:</strong> [phone removed]</p>
-          <p><strong>Location:</strong> Vadodara, Gujarat, India</p>
+        <div class="contact-email-row">
+          <a class="contact-email" href="mailto:devanshrahatal@gmail.com">devanshrahatal@gmail.com</a>
+          <button type="button" class="copy-btn" data-copy="devanshrahatal@gmail.com" aria-label="Copy email address">copy</button>
         </div>
+        <ul class="contact-meta">
+          <li><span class="status-led led-green" aria-hidden="true"></span> Open to work</li>
+          <li>Vadodara, India · <span id="contact-localtime">IST</span></li>
+          <li><a href="tel:[phone removed]">[phone removed]</a></li>
+        </ul>
 
         <div class="contact-socials">
           <a class="social-btn" href="https://github.com/devanshrahatal" target="_blank" rel="noopener" aria-label="GitHub">
@@ -716,43 +720,59 @@
         </div>
       </div>
 
-      <div class="sql-terminal">
-        <div class="sql-terminal-header">
-          <span class="dot red"></span>
-          <span class="dot yellow"></span>
-          <span class="dot green"></span>
-          <span class="sql-terminal-title">devansh@analytics:~ (bash)</span>
-        </div>
-        <form id="contact-form" class="sql-terminal-body">
-          <div class="sql-comment">$ # Initialize contact request</div>
-          <div class="sql-comment">$ # Enter your credentials and run ./send_message.sh</div>
-
-          <div class="sql-line">
-            <span class="sql-prompt">devansh@portfolio:~$</span>
-            <span class="sql-var">export NAME=</span>
-            <input type="text" name="from_name" class="sql-input" maxlength="100" placeholder="Your Name" required />
+      <div class="contact-card">
+        <form id="contact-form" class="cf" novalidate>
+          <div class="cf-row">
+            <div class="cf-field">
+              <label for="cf-name">Name</label>
+              <input id="cf-name" type="text" name="from_name" maxlength="100" placeholder="Your name" autocomplete="name" required aria-describedby="cf-name-msg" />
+              <div class="field-msg" id="cf-name-msg"></div>
+            </div>
+            <div class="cf-field">
+              <label for="cf-email">Email</label>
+              <input id="cf-email" type="email" name="from_email" maxlength="200" placeholder="you@company.com" autocomplete="email" required aria-describedby="cf-email-msg" />
+              <div class="field-msg" id="cf-email-msg"></div>
+            </div>
           </div>
 
-          <div class="sql-line">
-            <span class="sql-prompt">devansh@portfolio:~$</span>
-            <span class="sql-var">export EMAIL=</span>
-            <input type="email" name="from_email" class="sql-input" maxlength="200" placeholder="you@email.com" required />
+          <fieldset class="cf-field cf-reasons">
+            <legend>What's it about? <span class="cf-optional">optional</span></legend>
+            <div class="flag-group">
+              <label class="flag-chip"><input type="radio" name="type" value="hiring" /><span>Hiring</span></label>
+              <label class="flag-chip"><input type="radio" name="type" value="freelance" /><span>Freelance</span></label>
+              <label class="flag-chip"><input type="radio" name="type" value="collab" /><span>Collaboration</span></label>
+              <label class="flag-chip"><input type="radio" name="type" value="hello" /><span>Just saying hi</span></label>
+            </div>
+          </fieldset>
+
+          <div class="cf-field">
+            <label for="cf-message">Message</label>
+            <div class="cf-textarea-wrap">
+              <textarea id="cf-message" name="message" maxlength="5000" placeholder="Tell me about the project, role or idea..." rows="5" required aria-describedby="cf-message-msg cf-count"></textarea>
+              <span class="cf-count" id="cf-count">0 / 5000</span>
+            </div>
+            <div class="field-msg" id="cf-message-msg"></div>
           </div>
 
-          <div class="sql-line sql-line-textarea">
-            <span class="sql-prompt">devansh@portfolio:~$</span>
-            <span class="sql-var">export MESSAGE=</span>
-          </div>
           <!-- Spam trap: hidden from people, bots fill it in -->
           <input type="text" name="website" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true" />
-          <textarea name="message" class="sql-textarea" maxlength="5000" placeholder="Write your message here..." rows="4" required></textarea>
 
-          <div class="sql-line sql-execute-line">
-            <button type="submit" class="submit-btn sql-execute-btn">
-              <span class="sql-prompt">devansh@portfolio:~$</span> ./send_message.sh --submit
+          <!-- Footer: the send button, which turns into a terminal log while sending -->
+          <div class="cf-footer">
+            <button type="submit" class="cf-send">
+              <span>Send message</span>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M13 6l6 6-6 6"></path></svg>
             </button>
+            <span class="kbd-hint">or <kbd id="cf-mod">Ctrl</kbd> + <kbd>Enter</kbd></span>
           </div>
-          <div class="sql-log" id="sql-log" role="status" aria-live="polite"></div>
+          <div class="cf-terminal" hidden>
+            <div class="cf-terminal-bar">
+              <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+              <span class="cf-terminal-title">./send_message.sh</span>
+            </div>
+            <div class="sql-log" id="sql-log" role="status" aria-live="polite"></div>
+            <button type="button" class="cf-again" hidden>Send another message</button>
+          </div>
         </form>
       </div>
     </div>
