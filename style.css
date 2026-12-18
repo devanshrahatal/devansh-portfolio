@@ -4094,6 +4094,10 @@ li{
     touch-action: auto;
     cursor: auto;
   }
+
+  .contact-card::before {
+    display: none;
+  }
 }
 
 /* ===================== WIDE SCREENS ===================== */
@@ -4288,6 +4292,8 @@ html.skip-preloader #preloader {
 
 /* --- Right column: the card --- */
 .contact-card {
+  position: relative;
+  isolation: isolate;
   text-align: left;
   background: rgba(15, 23, 42, 0.6);
   backdrop-filter: blur(14px);
@@ -4410,23 +4416,26 @@ html.skip-preloader #preloader {
   width: 1px;
   height: 1px;
 }
+/* Same pill look as the hero tags (SQL & Data Modeling, Power BI...) */
 .flag-chip span {
   display: inline-block;
-  padding: 0.4rem 0.95rem;
-  border: 1px solid rgba(148, 163, 184, 0.25);
+  padding: 0.45rem 0.95rem;
+  border: 1px solid rgba(148, 163, 184, 0.35);
   border-radius: 999px;
-  background: rgba(2, 6, 23, 0.35);
+  background: radial-gradient(circle at top, rgba(15, 23, 42, 0.9), rgba(2, 6, 23, 0.9));
+  box-shadow: 0 0 10px rgba(226, 28, 52, 0.25);
   color: #cbd5e1;
-  font-size: 0.85rem;
-  transition: border-color 0.2s, background 0.2s, color 0.2s, transform 0.2s;
+  font-size: 0.82rem;
+  transition: border-color 0.2s, background 0.2s, color 0.2s, box-shadow 0.2s;
 }
 .flag-chip:hover span {
   border-color: rgba(226, 28, 52, 0.55);
   color: #fff;
 }
 .flag-chip input:checked + span {
-  background: linear-gradient(135deg, rgba(226, 28, 52, 0.35), rgba(80, 11, 40, 0.5));
+  background: radial-gradient(circle at top, rgba(226, 28, 52, 0.45), rgba(80, 11, 40, 0.75));
   border-color: var(--accent);
+  box-shadow: 0 0 16px rgba(226, 28, 52, 0.55);
   color: #fff;
 }
 .flag-chip input:focus-visible + span {
@@ -4569,4 +4578,50 @@ html.skip-preloader #preloader {
   .kbd-hint {
     display: none; /* no keyboard shortcuts on phones */
   }
+}
+
+/* Lightning streak around the card while someone is filling it in
+   (same effect as the HeroBot button) */
+.contact-card::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(
+    from var(--bolt-angle),
+    transparent 0deg 250deg,
+    rgba(80, 11, 40, 0.9) 280deg,
+    #E21C34 315deg,
+    #ffd1d8 340deg,
+    #ffffff 350deg,
+    transparent 360deg
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  animation: boltSpin 4s linear infinite;
+  pointer-events: none;
+  z-index: 1;
+}
+.contact-card:focus-within::before {
+  opacity: 1;
+}
+.contact-card:focus-within {
+  box-shadow: 0 30px 60px rgba(0, 0, 0, 0.35), 0 0 40px rgba(226, 28, 52, 0.12);
+}
+
+/* Blinking terminal cursor after the local time */
+.term-cursor {
+  display: inline-block;
+  width: 0.5em;
+  height: 1em;
+  margin-left: 0.25rem;
+  vertical-align: -0.12em;
+  background: var(--accent);
+  box-shadow: 0 0 8px rgba(226, 28, 52, 0.8);
+  animation: blinkCursor 1s steps(1) infinite;
 }

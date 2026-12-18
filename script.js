@@ -670,14 +670,57 @@ if (canvas) {
     mouse.y = null;
   });
 
+  // Network pulse: a red wave that travels outward through the lines from a
+  // point (fired when a contact message is delivered).
+  const PULSE_MS = 1700;
+  const PULSE_BAND = 90; // thickness of the glowing wave front, px
+  let pulse = null;
+  window.addEventListener("network-pulse", (e) => {
+    if (reduceMotion) return;
+    pulse = { x: e.detail.x, y: e.detail.y, t0: performance.now(), maxR: Math.hypot(width, height) };
+  });
+
+  // How strongly a point at (x, y) is lit by the wave right now (0..1)
+  function pulseAt(x, y) {
+    if (!pulse) return 0;
+    const t = (performance.now() - pulse.t0) / PULSE_MS;
+    if (t >= 1) { pulse = null; return 0; }
+    const r = pulse.maxR * (1 - Math.pow(1 - t, 2)); // fast at first, then easing out
+    const band = Math.abs(Math.hypot(x - pulse.x, y - pulse.y) - r);
+    return band < PULSE_BAND ? (1 - band / PULSE_BAND) * (1 - t) : 0;
+  }
+
   // One frame. `move` is false for the single still frame drawn under reduced motion.
   function drawFrame(move) {
     ctx.clearRect(0, 0, width, height);
+
+    // The pulse's wave front: a soft red ring spreading out from the form
+    if (pulse) {
+      const t = (performance.now() - pulse.t0) / PULSE_MS;
+      if (t < 1) {
+        const r = pulse.maxR * (1 - Math.pow(1 - t, 2));
+        const g = ctx.createRadialGradient(pulse.x, pulse.y, Math.max(0, r - PULSE_BAND), pulse.x, pulse.y, r);
+        g.addColorStop(0, "rgba(226, 28, 52, 0)");
+        g.addColorStop(0.85, `rgba(226, 28, 52, ${0.16 * (1 - t)})`);
+        g.addColorStop(1, `rgba(255, 120, 135, ${0.45 * (1 - t)})`);
+        ctx.beginPath();
+        ctx.arc(pulse.x, pulse.y, r, 0, Math.PI * 2);
+        ctx.fillStyle = g;
+        ctx.fill();
+      }
+    }
 
     // Update and draw all particles
     for (let i = 0; i < particles.length; i++) {
       if (move) particles[i].update();
       particles[i].draw(ctx);
+      const glow = pulse ? pulseAt(particles[i].x, particles[i].y) : 0;
+      if (glow) {
+        ctx.beginPath();
+        ctx.arc(particles[i].x, particles[i].y, particles[i].size + 5 * glow, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 70, 90, ${0.7 * glow})`;
+        ctx.fill();
+      }
       
       // Connect to other particles
       for (let j = i; j < particles.length; j++) {
@@ -685,10 +728,17 @@ if (canvas) {
         const dy = particles[i].y - particles[j].y;
         const distance = Math.hypot(dx, dy);
 
-        if (distance < connectionDistance) {
+        // While a pulse passes, lines reach further and glow red
+        const lit = pulse ? pulseAt((particles[i].x + particles[j].x) / 2, (particles[i].y + particles[j].y) / 2) : 0;
+        const reach = connectionDistance * (1 + 0.6 * lit);
+
+        if (distance < reach) {
+          const fade = 1 - distance / reach;
           ctx.beginPath();
-          ctx.strokeStyle = `rgba(148, 163, 184, ${1 - distance / connectionDistance})`; // Text-muted color with fade
-          ctx.lineWidth = 0.5;
+          ctx.strokeStyle = lit
+            ? `rgba(255, ${Math.round(148 - 120 * lit)}, ${Math.round(163 - 120 * lit)}, ${Math.min(1, fade + lit)})`
+            : `rgba(148, 163, 184, ${fade})`; // Text-muted color with fade
+          ctx.lineWidth = 0.5 + 1.6 * lit;
           ctx.moveTo(particles[i].x, particles[i].y);
           ctx.lineTo(particles[j].x, particles[j].y);
           ctx.stroke();
@@ -1178,6 +1228,9 @@ if (contactForm && submitBtn) {
 
     Promise.all([request, progress])
       .then(async () => {
+        // The message "travels" out through the background network
+        const from = cfTerminal.getBoundingClientRect();
+        window.dispatchEvent(new CustomEvent("network-pulse", { detail: { x: from.left + from.width / 2, y: from.top + from.height / 2 } }));
         await typeLogLine("✓ 200 OK, message delivered. Devansh will get back to you soon.", "ok");
         contactForm.reset();
         updateCount();
