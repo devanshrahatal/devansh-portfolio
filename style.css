@@ -171,7 +171,6 @@ body {
   pointer-events: none;
 }
 
-
 .bg-blur-1 {
   top: -10%;
   left: -10%;
@@ -209,7 +208,6 @@ body {
   z-index: 1; /* Low z-index to sit behind content */
   pointer-events: none; /* Let clicks pass through */
 }
-
 
 /* Navbar */
 .navbar {
@@ -266,7 +264,6 @@ body {
 .accent {
   color: var(--accent);
 }
-
 
 .nav-links {
   display: flex;
@@ -975,18 +972,6 @@ body {
 }
 
 /* Placeholder sections */
-.placeholder-section {
-  max-width: var(--content-max);
-  margin: 0.5rem auto 0.5rem auto;
-  padding: 2.5rem 1.5rem;
-  border-radius: 1.5rem;
-  background: transparent;
-  border: 1px dashed rgba(148, 163, 184, 0.4);
-  color: var(--text-muted);
-  font-size: 0.9rem;
-  text-align: center;
-  background: radial-gradient(circle at top, rgba(15, 23, 42, 0.85), rgba(2, 6, 23, 0.95));
-}
 
 /* Responsive */
 @media (max-width: 900px) {
@@ -1019,24 +1004,14 @@ body {
 }
 
 @media (max-width: 600px) {
-  .navbar {
-    border-radius: 1.25rem;
-  }
+  
 
-  .hero {
-    margin-top: 1.5rem;
-    gap: 1.8rem;
-  }
+  
 
   /* Make hero image smaller on mobile */
-  .hero-image-wrapper {
-    width: 180px;
-    height: 180px;
-  }
+  
 
-  .hero-desc {
-    font-size: 0.92rem;
-  }
+  
 
   .hero-actions {
     gap: 0.7rem;
@@ -1614,7 +1589,6 @@ section {
 }
 
 .log-line.success { color: #ff6666; }
-.log-line.warning { color: #ffb3b3; }
 
 .cursor {
   display: inline-block;
@@ -1639,16 +1613,6 @@ section {
 
 /* CUSTOM CURSOR GLOW */
 
-.cursor-glow {
-  position: fixed;
-  width: 120px;
-  height: 120px;
-  background: radial-gradient(circle, rgba(226, 28, 52,0.35), transparent 70%);
-  border-radius: 50%;
-  pointer-events: none;
-  z-index: 9999;
-  transform: translate(-50%, -50%);
-}
 /* ===================== EXPERIENCE SECTION ===================== */
 
 .experience-section {
@@ -1869,17 +1833,12 @@ section {
     grid-template-columns: 1fr;
   }
   
-  .hero-title {
-    font-size: 2.5rem;
-  }
+  
 }
 li{
   margin-left: 1.2rem;
 }
-.each-skill{
-  margin-top: 1rem;
-  margin-bottom: 1rem;
-}
+
 .exp-image img {
   width: 100%;
   height: 300px;
@@ -1925,7 +1884,7 @@ li{
   will-change: transform, opacity;
   /* Two animations so each gets its own curve: the ring spreads fast at impact
      and keeps slowing down for the whole duration, while it fades steadily.
-     (Duration/delay set from script.js apply to both.) */
+     (Duration/delay set from js/sections.js apply to both.) */
   animation-name: rippleGrow, rippleFade;
   animation-timing-function: cubic-bezier(0.22, 0.55, 0.3, 1), linear;
   animation-fill-mode: forwards;
@@ -2063,7 +2022,6 @@ li{
   flex-direction: column;
   gap: 0.3rem;
 }
-
 
 .cert-info h3 {
   font-size: 1.05rem;
@@ -2725,7 +2683,6 @@ li{
   }
 }
 
-
 /* ===================== RADAR HOVER POPUP ===================== */
 
 .radar-popup {
@@ -2796,7 +2753,6 @@ li{
   transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
   box-shadow: 0 0 6px rgba(226, 28, 52, 0.4);
 }
-
 
 /* ===================== ANIMATED BACK-TO-TOP ROCKET ===================== */
 
@@ -2902,7 +2858,6 @@ li{
   box-shadow: 0 0 40px rgba(226, 28, 52, 0.7), 0 0 80px rgba(251, 191, 36, 0.3) !important;
 }
 
-
 /* ===================== COMPREHENSIVE MOBILE RESPONSIVENESS ===================== */
 
 /* Tablet & Small Laptop */
@@ -2939,7 +2894,6 @@ li{
     height: 32px;
     font-size: 0.85rem;
   }
-
 
   .hero {
     margin-top: 3rem;
@@ -3013,9 +2967,7 @@ li{
     padding: 1.4rem;
   }
 
-  .project-metrics {
-    justify-content: flex-start;
-  }
+  
 
   /* Dashboard */
   .dashboard-section {
@@ -3081,7 +3033,6 @@ li{
     border-radius: 1.25rem;
     top: 0.5rem;
   }
-
 
   .logo-circle {
     width: 28px;
@@ -3175,19 +3126,11 @@ li{
     padding: 0.25rem 0.55rem;
   }
 
-  .metric-ring {
-    width: 55px;
-    height: 55px;
-  }
+  
 
-  .metric-ring-value {
-    font-size: 0.72rem;
-    top: 28px;
-  }
+  
 
-  .metric-ring-label {
-    font-size: 0.58rem;
-  }
+  
 
   /* Skills */
   .skill-header {
@@ -3211,8 +3154,6 @@ li{
     font-size: 1.05rem;
   }
 
-
-
   /* Back to top */
   .back-to-top {
     width: 44px;
@@ -3231,7 +3172,6 @@ li{
     font-size: 1.1rem;
     gap: 2rem;
   }
-
 
   .certificate-card {
     width: 200px;
@@ -3467,12 +3407,11 @@ li{
 
 /* Auto-popping Banner (slides out every 10s) */
 
-
 /* Floating Trigger Button (pill: icon + name)
    - floats up and down (uses the `translate` property, so the hover
      `transform` doesn't fight the animation)
    - a lightning streak runs around the border (::before), with random
-     lightning flashes (::after) and spark particles spawned by script.js */
+     lightning flashes (::after) and spark particles spawned by js/herobot.js */
 @property --bolt-angle {
   syntax: "<angle>";
   inherits: false;
@@ -3599,7 +3538,7 @@ li{
   animation-duration: 1s; /* the streak speeds up on hover */
 }
 
-/* Spark particles (created by script.js on the border) */
+/* Spark particles (created by js/herobot.js on the border) */
 .bot-spark {
   position: absolute;
   width: 2.5px;
@@ -4406,11 +4345,8 @@ body.chat-open .back-to-top {
     right: 1.2rem !important;
     font-size: 1.3rem;
   }
-  .ai-chat-badge {
-    display: none;
-  }
+  
 }
-
 
 /* ===================== EDUCATION ===================== */
 
@@ -4454,7 +4390,7 @@ body.chat-open .back-to-top {
 }
 
 /* ===================== REDUCED MOTION ===================== */
-/* For visitors who turn on "reduce motion" in their OS. script.js also skips
+/* For visitors who turn on "reduce motion" in their OS. The js/ files also skip
    the particles, ripples, glitch text, typewriter, tilts and ambient loops. */
 @media (prefers-reduced-motion: reduce) {
   html {
@@ -4534,7 +4470,6 @@ body.chat-open .back-to-top {
     height: 420px;
   }
 }
-
 
 /* ===================== HERO NAME LETTER REVEAL ===================== */
 .hero-title .char {

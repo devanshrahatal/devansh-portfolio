@@ -77,6 +77,23 @@ To test locally, run `vercel dev`; opening `index.html` directly has no `/api` s
 
 ---
 
+## Code Layout
+
+Plain HTML, CSS and JavaScript with no build step. `index.html` loads the scripts in `js/` in this order; they share top-level names, so the order matters:
+
+| File | What it handles |
+| --- | --- |
+| `js/core.js` | Shared setup: GSAP, the reduced-motion flag, Lenis smooth scrolling |
+| `js/intro.js` | Boot screen, scroll progress bar, hero entrance and hero loops |
+| `js/interface.js` | Scroll reveals, section titles, skills accordion, back-to-top, mobile menu |
+| `js/effects.js` | Cursor, timeline, typewriter, background network, ripples, image viewer, card tilt |
+| `js/navigation.js` | Active-section nav pill, background colour shift, magnetic buttons, skill bars |
+| `js/contact.js` | Contact form (posts to `api/contact.js`), copy buttons, local time |
+| `js/sections.js` | Contact headline glitch, skills radar, stat counters, certificates strip |
+| `js/popups.js` | Gooey morph helper and the timed resume preview |
+| `js/herobot.js` | HeroBot chat assistant and its answers |
+| `js/extras.js` | Project case studies and the easter egg |
+
 ## Site Files & Hosting Notes
 
 | File | Purpose |
