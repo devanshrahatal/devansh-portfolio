@@ -1,26 +1,11 @@
-# Operating System files
-.DS_Store
-.DS_Store?
-._*
-.Spotlight-V100
-.Trashes
-ehthumbs.db
+# Windows files
 Thumbs.db
+ehthumbs.db
 
-# Editor & IDE settings
+# Editor settings
 .vscode/
-.idea/
-*.swp
-*.swo
 *.tmp
 
-# Node & Package Manager (if added in future)
-node_modules/
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-
-# Local environment & secret config
+# Local secrets & logs
 .env
-.env.local
 *.log
